@@ -168,7 +168,7 @@ $hours = [
     [3, '10:00:00', '20:00:00', 0],
     [4, '10:00:00', '20:00:00', 0],
     [5, '10:00:00', '20:00:00', 0],
-    [6, '00:00:00', '00:00:00', 1],
+    [6, '10:00:00', '20:00:00', 0],
 ];
 $h = $pdo->prepare('INSERT INTO working_hours (weekday, start_time, end_time, is_closed) VALUES (?, ?, ?, ?)');
 foreach ($hours as $row) {
