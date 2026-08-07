@@ -12,11 +12,10 @@ if (!in_array($period, ['today', '7d', '30d', 'month'], true)) {
 // بازه‌ها نوبت‌های آینده را هم پوشش می‌دهند (قبلاً فقط تا امروز بود و داده خالی می‌شد)
 [$from, $to, $periodLabel] = match ($period) {
     'today' => [$today, $today, 'امروز'],
-    '7d' => [
-        date('Y-m-d', strtotime($today . ' -6 days')),
-        date('Y-m-d', strtotime($today . ' +7 days')),
-        'هفته اطراف',
-    ],
+    '7d' => (static function () use ($today): array {
+        [$wFrom, $wTo] = Jalali::currentJalaliWeekGregorianRange($today);
+        return [$wFrom, $wTo, 'این هفته'];
+    })(),
     'month' => (static function () use ($today): array {
         [$mFrom, $mTo] = Jalali::currentJalaliMonthGregorianRange();
         return [$mFrom, $mTo, 'این ماه شمسی'];

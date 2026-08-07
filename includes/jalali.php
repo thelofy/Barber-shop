@@ -127,4 +127,15 @@ final class Jalali
         $to = self::jalaliYmdToGregorian(sprintf('%04d-%02d-%02d', $jy, $jm, $last));
         return [$from, $to];
     }
+
+    /** هفته شمسی جاری: شنبه تا جمعه */
+    public static function currentJalaliWeekGregorianRange(?string $ymd = null): array
+    {
+        $ymd = $ymd ?: date('Y-m-d');
+        $ts = strtotime($ymd . ' 12:00:00') ?: time();
+        $wd = self::weekdayFromTs($ts); // 0=شنبه … 6=جمعه
+        $fromTs = strtotime('-' . $wd . ' days', $ts) ?: $ts;
+        $toTs = strtotime('+' . (6 - $wd) . ' days', $ts) ?: $ts;
+        return [date('Y-m-d', $fromTs), date('Y-m-d', $toTs)];
+    }
 }
