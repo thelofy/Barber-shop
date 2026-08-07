@@ -226,4 +226,33 @@ document.addEventListener('DOMContentLoaded', () => {
       if (window.matchMedia('(min-width: 900px)').matches) setOpen(false);
     });
   }
+
+  // Working hours day closed toggle
+  document.querySelectorAll('[data-hours-day]').forEach((day) => {
+    const closed = day.querySelector('[data-hours-closed]');
+    const times = day.querySelector('[data-hours-times]');
+    const hint = day.querySelector('[data-hours-hint]');
+    const start = day.querySelector('select[name^="start"]');
+    const end = day.querySelector('select[name^="end"]');
+
+    const sync = () => {
+      const isClosed = !!(closed && closed.checked);
+      day.classList.toggle('is-closed', isClosed);
+      if (times) times.hidden = isClosed;
+      if (hint) {
+        if (isClosed) {
+          hint.textContent = 'تعطیل';
+        } else if (start && end) {
+          const toFa = (s) => String(s).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+          hint.textContent = 'از ' + toFa(start.value) + ' تا ' + toFa(end.value);
+        }
+      }
+      // keep selects enabled so values still submit when reopened
+    };
+
+    closed?.addEventListener('change', sync);
+    start?.addEventListener('change', sync);
+    end?.addEventListener('change', sync);
+    sync();
+  });
 });

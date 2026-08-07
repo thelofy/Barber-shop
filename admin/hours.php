@@ -19,6 +19,10 @@ if (is_post()) {
             if (strlen($end) === 5) {
                 $end .= ':00';
             }
+            if ($closed) {
+                $start = '00:00:00';
+                $end = '00:00:00';
+            }
             if (db_is_sqlite()) {
                 $stmt = db()->prepare(
                     'INSERT INTO working_hours (weekday, start_time, end_time, is_closed) VALUES (?, ?, ?, ?)
@@ -46,11 +50,19 @@ if (is_post()) {
         $start = $_POST['block_start'] ?? '';
         $end = $_POST['block_end'] ?? '';
         $reason = trim($_POST['reason'] ?? '');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            flash('error', 'تاریخ شمسی را انتخاب کنید.');
+            redirect('admin/hours.php');
+        }
         if (strlen($start) === 5) {
             $start .= ':00';
         }
         if (strlen($end) === 5) {
             $end .= ':00';
+        }
+        if ($start >= $end) {
+            flash('error', 'ساعت پایان باید بعد از شروع باشد.');
+            redirect('admin/hours.php');
         }
         db()->prepare(
             'INSERT INTO blocked_ranges (block_date, start_time, end_time, reason) VALUES (?, ?, ?, ?)'
@@ -78,57 +90,131 @@ if (db_is_sqlite()) {
     )->fetchAll();
 }
 
-render_admin_header('ساعات کاری و بلاک');
+$slotNow = setting_int('default_slot_minutes', 60);
+$slotChoices = [30, 45, 60, 90, 120];
+
+render_admin_header('ساعات کاری');
 ?>
-<form method="post" class="panel form-grid">
+<form method="post" class="hours-form" data-hours-form>
   <?= csrf_field() ?>
   <input type="hidden" name="action" value="hours">
-  <label>مدت اسلات پیش‌فرض (دقیقه)
-    <input type="number" name="default_slot" value="<?= e((string) setting_int('default_slot_minutes', 60)) ?>" min="15" step="15">
-  </label>
-  <?php foreach ($weekdays as $i => $label): ?>
-    <?php $h = $hours[$i] ?? ['start_time' => '10:00:00', 'end_time' => '20:00:00', 'is_closed' => 0]; ?>
-    <div style="display:grid;gap:0.5rem;padding:0.75rem 0;border-top:1px solid var(--line)">
-      <strong><?= e($label) ?></strong>
-      <label style="display:flex;flex-direction:row;align-items:center;gap:0.5rem">
-        <input type="checkbox" name="closed[<?= $i ?>]" value="1" <?= (int) $h['is_closed'] ? 'checked' : '' ?>> تعطیل
-      </label>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">
-        <label>از<?= input_time_fa("start[$i]", $h['start_time'], ['step' => 30]) ?></label>
-        <label>تا<?= input_time_fa("end[$i]", $h['end_time'], ['step' => 30]) ?></label>
-      </div>
+
+  <section class="panel hours-slot">
+    <h2>مدت هر نوبت</h2>
+    <p class="muted hours-lead">مشتری‌ها اسلات‌ها را با این فاصله می‌بینند.</p>
+    <div class="hours-slot__choices" role="radiogroup" aria-label="مدت اسلات">
+      <?php foreach ($slotChoices as $mins): ?>
+        <label class="hours-chip">
+          <input type="radio" name="default_slot" value="<?= (int) $mins ?>"<?= $slotNow === $mins ? ' checked' : '' ?>>
+          <span><?= e(persian_digits((string) $mins)) ?> دقیقه</span>
+        </label>
+      <?php endforeach; ?>
     </div>
-  <?php endforeach; ?>
-  <button class="btn" type="submit">ذخیره ساعات</button>
+  </section>
+
+  <section class="panel">
+    <h2>ساعات هفتگی</h2>
+    <p class="muted hours-lead">برای هر روز بازه را مشخص کن؛ اگر تعطیل است فقط سوییچ را بزن.</p>
+
+    <div class="hours-days">
+      <?php foreach ($weekdays as $i => $label): ?>
+        <?php
+          $h = $hours[$i] ?? ['start_time' => '10:00:00', 'end_time' => '20:00:00', 'is_closed' => 0];
+          $closed = (int) $h['is_closed'] === 1;
+        ?>
+        <article class="hours-day<?= $closed ? ' is-closed' : '' ?>" data-hours-day>
+          <header class="hours-day__head">
+            <div>
+              <strong class="hours-day__name"><?= e($label) ?></strong>
+              <span class="hours-day__hint" data-hours-hint>
+                <?= $closed
+                  ? 'تعطیل'
+                  : 'از ' . persian_digits(time_hm($h['start_time'])) . ' تا ' . persian_digits(time_hm($h['end_time'])) ?>
+              </span>
+            </div>
+            <label class="hours-switch">
+              <input
+                type="checkbox"
+                name="closed[<?= $i ?>]"
+                value="1"
+                data-hours-closed
+                <?= $closed ? 'checked' : '' ?>
+              >
+              <span class="hours-switch__ui" aria-hidden="true"></span>
+              <span class="hours-switch__text">تعطیل</span>
+            </label>
+          </header>
+
+          <div class="hours-day__times" data-hours-times<?= $closed ? ' hidden' : '' ?>>
+            <label class="hours-field">
+              <span>شروع کار</span>
+              <?= input_time_fa("start[$i]", $closed ? '10:00' : $h['start_time'], ['step' => 30]) ?>
+            </label>
+            <span class="hours-day__sep" aria-hidden="true">تا</span>
+            <label class="hours-field">
+              <span>پایان کار</span>
+              <?= input_time_fa("end[$i]", $closed ? '20:00' : $h['end_time'], ['step' => 30]) ?>
+            </label>
+          </div>
+        </article>
+      <?php endforeach; ?>
+    </div>
+
+    <button class="btn btn-block hours-save" type="submit">ذخیره ساعات کاری</button>
+  </section>
 </form>
 
-<div class="panel">
+<section class="panel">
   <h2>بستن بازه خاص</h2>
-  <form method="post" class="form-grid">
+  <p class="muted hours-lead">برای مرخصی یا تعطیلی موقت یک تاریخ شمسی و بازه ساعت ببند.</p>
+  <form method="post" class="form-grid hours-block-form">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="block">
-    <label>تاریخ<?= input_jalali_date('block_date', '', ['required' => true]) ?></label>
-    <label>از<?= input_time_fa('block_start', '', ['required' => true, 'step' => 30]) ?></label>
-    <label>تا<?= input_time_fa('block_end', '', ['required' => true, 'step' => 30]) ?></label>
-    <label>دلیل<input type="text" name="reason" maxlength="255"></label>
-    <button class="btn" type="submit">بلاک کن</button>
+    <label class="hours-field">
+      <span>تاریخ</span>
+      <?= input_jalali_date('block_date', '', ['required' => true]) ?>
+    </label>
+    <div class="hours-day__times">
+      <label class="hours-field">
+        <span>از ساعت</span>
+        <?= input_time_fa('block_start', '10:00', ['required' => true, 'step' => 30]) ?>
+      </label>
+      <span class="hours-day__sep" aria-hidden="true">تا</span>
+      <label class="hours-field">
+        <span>تا ساعت</span>
+        <?= input_time_fa('block_end', '14:00', ['required' => true, 'step' => 30]) ?>
+      </label>
+    </div>
+    <label class="hours-field">
+      <span>دلیل (اختیاری)</span>
+      <input type="text" name="reason" maxlength="255" placeholder="مثلاً مرخصی یا تعمیرات">
+    </label>
+    <button class="btn btn-block" type="submit">ثبت بلاک</button>
   </form>
-</div>
+</section>
 
 <?php if ($blocks): ?>
-  <div class="panel">
+  <section class="panel">
     <h2>بلاک‌های نزدیک</h2>
-    <?php foreach ($blocks as $b): ?>
-      <div class="actions-row" style="justify-content:space-between;margin-bottom:0.5rem">
-        <span><?= e(persian_digits(Jalali::formatFromGregorianDate($b['block_date']))) ?> · <?= e(persian_digits(time_hm($b['start_time']))) ?>–<?= e(persian_digits(time_hm($b['end_time']))) ?> <?= e($b['reason'] ?? '') ?></span>
-        <form method="post">
-          <?= csrf_field() ?>
-          <input type="hidden" name="action" value="unblock">
-          <input type="hidden" name="id" value="<?= (int) $b['id'] ?>">
-          <button class="btn btn-sm btn-danger" type="submit">حذف</button>
-        </form>
-      </div>
-    <?php endforeach; ?>
-  </div>
+    <div class="hours-blocks">
+      <?php foreach ($blocks as $b): ?>
+        <article class="hours-block">
+          <div>
+            <strong><?= e(persian_digits(Jalali::formatFromGregorianDate($b['block_date']))) ?></strong>
+            <p class="muted">
+              <?= e(persian_digits(time_hm($b['start_time']))) ?> تا <?= e(persian_digits(time_hm($b['end_time']))) ?>
+              <?php if (!empty($b['reason'])): ?> · <?= e($b['reason']) ?><?php endif; ?>
+            </p>
+          </div>
+          <form method="post">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="unblock">
+            <input type="hidden" name="id" value="<?= (int) $b['id'] ?>">
+            <button class="btn btn-sm btn-danger" type="submit">حذف</button>
+          </form>
+        </article>
+      <?php endforeach; ?>
+    </div>
+  </section>
 <?php endif; ?>
 <?php render_admin_footer(); ?>

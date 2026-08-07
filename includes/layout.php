@@ -66,8 +66,8 @@ function render_footer(): void
   <script>
     window.ARON_BOOK_BASE = <?= json_encode(rtrim(base_url('book.php'), '/'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
   </script>
-  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=fa1')) ?>"></script>
-  <script src="<?= e(base_url('assets/js/app.js?v=fa1')) ?>"></script>
+  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=hoursui1')) ?>"></script>
+  <script src="<?= e(base_url('assets/js/app.js?v=hoursui1')) ?>"></script>
 </body>
 </html>
 <?php
@@ -97,8 +97,8 @@ function render_admin_header(string $title): void
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=fa1')) ?>">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=fa1')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=hoursui1')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=hoursui1')) ?>">
 </head>
 <body class="admin-body">
   <div class="noise" aria-hidden="true"></div>
@@ -146,8 +146,8 @@ function render_admin_footer(): void
 {
     ?>
   </main>
-  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=fa1')) ?>"></script>
-  <script src="<?= e(base_url('assets/js/app.js?v=fa1')) ?>"></script>
+  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=hoursui1')) ?>"></script>
+  <script src="<?= e(base_url('assets/js/app.js?v=hoursui1')) ?>"></script>
 </body>
 </html>
 <?php

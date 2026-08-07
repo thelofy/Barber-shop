@@ -1645,6 +1645,188 @@ body.is-admin-menu-open { overflow: hidden; }
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+
+/* Working hours admin UX */
+.hours-lead {
+  margin: -0.25rem 0 0.85rem;
+  font-size: 0.86rem;
+}
+.hours-slot__choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.hours-chip {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+.hours-chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.hours-chip span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.7rem;
+  padding: 0.45rem 0.5rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 0.5px solid var(--lg-stroke-soft);
+  color: var(--text-secondary);
+  font-weight: 700;
+  font-size: 0.86rem;
+  transition: background 0.2s var(--smooth), color 0.2s var(--smooth), box-shadow 0.2s var(--smooth);
+}
+.hours-chip input:checked + span {
+  background: var(--accent-fill);
+  color: #faf7f2;
+  border-color: transparent;
+  box-shadow: 0 8px 18px rgba(48, 40, 34, 0.18);
+}
+.hours-days {
+  display: grid;
+  gap: 0.65rem;
+}
+.hours-day {
+  padding: 0.85rem;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.5);
+  border: 0.5px solid var(--lg-stroke-soft);
+  transition: opacity 0.25s var(--smooth), background 0.25s var(--smooth);
+}
+.hours-day.is-closed {
+  background: rgba(196, 74, 58, 0.06);
+  border-color: rgba(196, 74, 58, 0.18);
+}
+.hours-day__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.hours-day__name {
+  display: block;
+  font-size: 1.02rem;
+  letter-spacing: -0.02em;
+}
+.hours-day__hint {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.hours-day.is-closed .hours-day__hint { color: #a63a2e; }
+.hours-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  cursor: pointer;
+  user-select: none;
+}
+.hours-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.hours-switch__ui {
+  width: 2.6rem;
+  height: 1.55rem;
+  border-radius: 999px;
+  background: rgba(180, 168, 154, 0.45);
+  border: 0.5px solid rgba(180, 168, 154, 0.55);
+  position: relative;
+  transition: background 0.2s var(--smooth);
+  flex-shrink: 0;
+}
+.hours-switch__ui::after {
+  content: "";
+  position: absolute;
+  top: 0.15rem;
+  inset-inline-start: 0.15rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(48, 40, 34, 0.2);
+  transition: transform 0.22s var(--spring);
+}
+.hours-switch input:checked + .hours-switch__ui {
+  background: rgba(196, 74, 58, 0.85);
+  border-color: transparent;
+}
+.hours-switch input:checked + .hours-switch__ui::after {
+  transform: translateX(-1.05rem);
+}
+[dir="rtl"] .hours-switch input:checked + .hours-switch__ui::after {
+  transform: translateX(1.05rem);
+}
+.hours-switch__text {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.hours-day__times {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0.45rem;
+  align-items: end;
+  margin-top: 0.85rem;
+}
+.hours-day__times[hidden] { display: none !important; }
+.hours-day__sep {
+  padding-bottom: 0.95rem;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+.hours-field {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+.hours-field > span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.hours-field .fa-time,
+.hours-field .fa-date__btn,
+.hours-field input[type="text"] {
+  min-height: 3rem;
+  font-size: 1.02rem;
+  font-weight: 650;
+}
+.hours-save { margin-top: 1rem; }
+.hours-block-form .hours-day__times { margin-top: 0; }
+.hours-blocks { display: grid; gap: 0.55rem; }
+.hours-block {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 0.5px solid var(--lg-stroke-soft);
+}
+.hours-block p { margin: 0.2rem 0 0; }
+.hours-block strong { font-size: 0.92rem; }
+
+@media (max-width: 560px) {
+  .hours-slot__choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hours-day__times {
+    grid-template-columns: 1fr;
+  }
+  .hours-day__sep {
+    display: none;
+  }
+}
   position: relative;
   z-index: 1;
   margin-top: 0.85rem;
