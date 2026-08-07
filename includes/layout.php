@@ -24,8 +24,8 @@ function render_header(string $title, array $opts = []): void
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=fa1')) ?>">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=fa1')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=hoursui1')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=hoursui1')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
   <?php if (!$isHome): ?><div class="noise" aria-hidden="true"></div><?php endif; ?>
