@@ -255,4 +255,138 @@ document.addEventListener('DOMContentLoaded', () => {
     end?.addEventListener('change', sync);
     sync();
   });
+
+  // Admin manual booking with free slots
+  document.querySelectorAll('[data-manual-book]').forEach((box) => {
+    const toggle = box.querySelector('[data-manual-toggle]');
+    const panel = box.querySelector('[data-manual-panel]');
+    const closeBtn = box.querySelector('[data-manual-close]');
+    const form = box.querySelector('[data-manual-form]');
+    const dateInput = box.querySelector('[data-fa-date-value]');
+    const serviceSel = box.querySelector('[data-manual-service]');
+    const slotsEl = box.querySelector('[data-manual-slots]');
+    const timeInput = box.querySelector('[data-manual-time]');
+    const submitBtn = box.querySelector('[data-manual-submit]');
+    const slotsUrl = box.getAttribute('data-slots-url') || 'api/slots.php';
+    let durations = {};
+    try {
+      durations = JSON.parse(box.getAttribute('data-durations') || '{}');
+    } catch (e) {
+      durations = {};
+    }
+    let loadSeq = 0;
+    const toFa = (s) => String(s).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+
+    const setOpen = (open) => {
+      if (panel) panel.hidden = !open;
+      if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        window.AronFaDate?.init?.(box);
+        loadSlots();
+        panel?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    };
+
+    const setSubmit = (on) => {
+      if (!submitBtn) return;
+      submitBtn.disabled = !on;
+      submitBtn.classList.toggle('is-disabled', !on);
+    };
+
+    const clearTime = () => {
+      if (timeInput) timeInput.value = '';
+      setSubmit(false);
+    };
+
+    const currentDuration = () => {
+      const id = serviceSel?.value || '';
+      if (serviceSel?.selectedOptions?.[0]?.dataset?.duration) {
+        return Number(serviceSel.selectedOptions[0].dataset.duration) || 60;
+      }
+      return Number(durations[id] || 60);
+    };
+
+    const renderSlots = (slots) => {
+      if (!slotsEl) return;
+      slotsEl.innerHTML = '';
+      const free = (slots || []).filter((s) => s.available);
+      if (!free.length) {
+        slotsEl.innerHTML = '<p class="empty" style="grid-column:1/-1;padding:0.6rem 0">برای این روز ساعت خالی نیست.</p>';
+        clearTime();
+        return;
+      }
+      free.forEach((s) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'slot-card';
+        btn.setAttribute('data-slot-value', s.start);
+        btn.innerHTML =
+          '<span class="slot-card__time">' + toFa(s.start) + '</span>' +
+          '<span class="slot-card__hint">تا ' + toFa(s.end) + '</span>' +
+          '<span class="slot-card__check" aria-hidden="true">' +
+          '<svg viewBox="0 0 20 20" width="14" height="14" fill="none"><path d="M4.5 10.5l3.5 3.5 7.5-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          '</span>';
+        btn.addEventListener('click', () => {
+          const already = btn.classList.contains('is-selected');
+          slotsEl.querySelectorAll('.slot-card').forEach((b) => b.classList.remove('is-selected'));
+          if (already) {
+            clearTime();
+            return;
+          }
+          btn.classList.add('is-selected');
+          if (timeInput) timeInput.value = s.start;
+          setSubmit(true);
+        });
+        slotsEl.appendChild(btn);
+      });
+      clearTime();
+    };
+
+    const loadSlots = async () => {
+      const date = dateInput?.value || '';
+      clearTime();
+      if (!date) {
+        if (slotsEl) {
+          slotsEl.innerHTML = '<p class="empty" style="grid-column:1/-1;padding:0.6rem 0">اول تاریخ را انتخاب کنید.</p>';
+        }
+        return;
+      }
+      const seq = ++loadSeq;
+      if (slotsEl) {
+        slotsEl.innerHTML = '<p class="muted" style="grid-column:1/-1;text-align:center;padding:0.6rem 0">در حال بارگذاری ساعت‌های خالی…</p>';
+      }
+      try {
+        const url = new URL(slotsUrl, window.location.origin);
+        url.searchParams.set('date', date);
+        url.searchParams.set('duration', String(currentDuration()));
+        const res = await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+        const data = await res.json();
+        if (seq !== loadSeq) return;
+        renderSlots(data.slots || []);
+      } catch (err) {
+        if (seq !== loadSeq) return;
+        if (slotsEl) {
+          slotsEl.innerHTML = '<p class="empty" style="grid-column:1/-1">خطا در دریافت ساعت‌ها.</p>';
+        }
+      }
+    };
+
+    toggle?.addEventListener('click', () => {
+      const open = panel?.hidden !== false ? true : panel.hidden;
+      setOpen(!!panel?.hidden);
+    });
+    closeBtn?.addEventListener('click', () => setOpen(false));
+    dateInput?.addEventListener('change', loadSlots);
+    serviceSel?.addEventListener('change', loadSlots);
+    form?.addEventListener('submit', (e) => {
+      if (!timeInput?.value || !dateInput?.value) {
+        e.preventDefault();
+        alert('تاریخ و یک ساعت خالی را انتخاب کنید.');
+      }
+    });
+
+    if (panel && !panel.hidden) {
+      setOpen(true);
+    }
+  });
 });

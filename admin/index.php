@@ -172,14 +172,26 @@ if (is_post()) {
         $name = trim($_POST['name'] ?? '');
         $serviceId = (int) ($_POST['service'] ?? 0);
         $time = $_POST['time'] ?? '';
-        $date = $_POST['date'] ?? $day;
+        $date = $_POST['date'] ?? '';
         $vip = !empty($_POST['is_vip']);
         if (strlen($time) === 5) {
             $time .= ':00';
         }
-        if (!$phone || $name === '' || !$serviceId) {
-            flash('error', 'اطلاعات ناقص است.');
-            admin_appts_redirect('day', $day);
+        if (!$phone || $name === '' || !$serviceId || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !preg_match('/^\d{2}:\d{2}:\d{2}$/', $time)) {
+            flash('error', 'نام، موبایل، خدمت، تاریخ و ساعت خالی را کامل کنید.');
+            admin_appts_redirect($view, $view === 'day' ? $day : $date, $statusFilter);
+        }
+        $svc = db()->prepare('SELECT * FROM services WHERE id = ? AND is_active = 1');
+        $svc->execute([$serviceId]);
+        $svcRow = $svc->fetch();
+        if (!$svcRow) {
+            flash('error', 'خدمت معتبر نیست.');
+            admin_appts_redirect($view, $day, $statusFilter);
+        }
+        $duration = (int) $svcRow['duration_minutes'];
+        if (!BookingService::isSlotFree($date, $time, $duration)) {
+            flash('error', 'این ساعت خالی نیست. ساعت دیگری انتخاب کنید.');
+            admin_appts_redirect('day', $date, $statusFilter);
         }
         $cid = BookingService::findOrCreateCustomer($phone, $name);
         if ($vip) {
@@ -188,18 +200,15 @@ if (is_post()) {
         $result = BookingService::createAppointment($cid, $serviceId, $date, $time);
         if (!$result['ok']) {
             flash('error', $result['error']);
-            admin_appts_redirect('day', $day);
+            admin_appts_redirect('day', $date, $statusFilter);
         }
         db()->prepare("UPDATE appointments SET status = 'confirmed' WHERE id = ?")->execute([$result['id']]);
-        $svc = db()->prepare('SELECT name FROM services WHERE id = ?');
-        $svc->execute([$serviceId]);
-        $svcName = $svc->fetch()['name'] ?? '';
         $apptRow = db()->prepare('SELECT * FROM appointments WHERE id = ?');
         $apptRow->execute([$result['id']]);
         $full = $apptRow->fetch();
-        Sms::send($phone, Sms::confirmedMessage($full, ['name' => $name], $svcName), 'quick_book');
-        flash('ok', 'نوبت سریع ثبت و تایید شد.');
-        admin_appts_redirect('day', $date);
+        Sms::send($phone, Sms::confirmedMessage($full, ['name' => $name], $svcRow['name']), 'quick_book');
+        flash('ok', 'نوبت دستی ثبت و تایید شد.');
+        admin_appts_redirect('day', $date, $statusFilter);
     }
 }
 
@@ -294,6 +303,70 @@ $returnFields = static function () use ($view, $day, $statusFilter): void {
   <p class="muted" style="margin:0.55rem 0 0">تا ۳۰۰ نوبت اخیر نمایش داده می‌شود.</p>
 </div>
 <?php endif; ?>
+
+<?php
+$serviceDurations = [];
+foreach ($services as $s) {
+    $serviceDurations[(int) $s['id']] = (int) $s['duration_minutes'];
+}
+$manualOpen = isset($_GET['manual']);
+$manualDate = $view === 'day' ? $day : $today;
+?>
+<div class="manual-book" data-manual-book
+  data-slots-url="<?= e(base_url('api/slots.php')) ?>"
+  data-durations="<?= e(json_encode($serviceDurations, JSON_UNESCAPED_UNICODE)) ?>">
+  <button type="button" class="btn btn-block manual-book__toggle" data-manual-toggle aria-expanded="<?= $manualOpen ? 'true' : 'false' ?>">
+    ثبت دستی نوبت
+  </button>
+  <section class="panel manual-book__panel" data-manual-panel<?= $manualOpen ? '' : ' hidden' ?>>
+    <div class="manual-book__head">
+      <div>
+        <h2>ثبت دستی نوبت</h2>
+        <p class="muted hours-lead">تاریخ و فقط ساعت‌های خالی را انتخاب کن، بعد مشخصات مشتری را وارد کن.</p>
+      </div>
+      <button type="button" class="btn btn-sm btn-ghost" data-manual-close>بستن</button>
+    </div>
+    <form method="post" class="form-grid" data-manual-form>
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="quick_book">
+      <input type="hidden" name="time" value="" data-manual-time>
+      <label class="hours-field">
+        <span>تاریخ نوبت</span>
+        <?= input_jalali_date('date', $manualDate, ['required' => true]) ?>
+      </label>
+      <label class="hours-field">
+        <span>خدمت</span>
+        <select name="service" required data-manual-service>
+          <?php foreach ($services as $s): ?>
+            <option value="<?= (int) $s['id'] ?>" data-duration="<?= (int) $s['duration_minutes'] ?>">
+              <?= e($s['name']) ?> · <?= e(persian_digits((string) $s['duration_minutes'])) ?> دقیقه
+            </option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+      <div>
+        <div class="muted" style="margin-bottom:0.45rem;font-weight:600">ساعت‌های خالی</div>
+        <div class="slot-grid" data-manual-slots>
+          <p class="empty" style="grid-column:1/-1;padding:0.6rem 0">تاریخ را انتخاب کنید.</p>
+        </div>
+      </div>
+      <label class="hours-field">
+        <span>نام مشتری</span>
+        <input type="text" name="name" required maxlength="120" placeholder="نام و نام خانوادگی" autocomplete="name">
+      </label>
+      <label class="hours-field">
+        <span>موبایل</span>
+        <input type="tel" name="phone" required pattern="09[0-9]{9}" placeholder="0912xxxxxxx" autocomplete="tel">
+      </label>
+      <label class="hours-switch" style="justify-content:flex-start">
+        <input type="checkbox" name="is_vip" value="1">
+        <span class="hours-switch__ui" aria-hidden="true"></span>
+        <span class="hours-switch__text">مشتری VIP / ثابت</span>
+      </label>
+      <button class="btn btn-block is-disabled" type="submit" data-manual-submit disabled>ثبت و تایید نوبت</button>
+    </form>
+  </section>
+</div>
 
 <?php if ($resched): ?>
   <div class="panel">
@@ -412,30 +485,5 @@ $returnFields = static function () use ($view, $day, $statusFilter): void {
       <?php endif; ?>
     </article>
   <?php endforeach; ?>
-<?php endif; ?>
-
-<?php if ($view === 'day'): ?>
-<div class="panel" style="margin-top:1.5rem">
-  <h2>ثبت سریع نوبت (مشتری ثابت / VIP)</h2>
-  <form method="post" class="form-grid">
-    <?= csrf_field() ?>
-    <input type="hidden" name="action" value="quick_book">
-    <input type="hidden" name="date" value="<?= e($day) ?>">
-    <label>نام<input type="text" name="name" required></label>
-    <label>موبایل<input type="tel" name="phone" required pattern="09[0-9]{9}"></label>
-    <label>خدمت
-      <select name="service" required>
-        <?php foreach ($services as $s): ?>
-          <option value="<?= (int) $s['id'] ?>"><?= e($s['name']) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </label>
-    <label>ساعت<?= input_time_fa('time', '', ['required' => true, 'step' => 30]) ?></label>
-    <label style="display:flex;align-items:center;gap:0.5rem;flex-direction:row">
-      <input type="checkbox" name="is_vip" value="1"> VIP
-    </label>
-    <button class="btn" type="submit">ثبت و تایید برای <?= e(persian_digits(Jalali::formatFromGregorianDate($day, false))) ?></button>
-  </form>
-</div>
 <?php endif; ?>
 <?php render_admin_footer(); ?>
