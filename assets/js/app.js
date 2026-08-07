@@ -89,14 +89,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const toPersianDigits = (s) => String(s).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
 
   document.querySelectorAll('[data-reschedule]').forEach((box) => {
-    const dateSel = box.querySelector('[data-reschedule-date]');
+    const dateSel = box.querySelector('[data-reschedule-date]') || box.querySelector('[data-fa-date-value]');
     const slotsEl = box.querySelector('[data-reschedule-slots]');
     const timeInput = box.querySelector('[data-reschedule-time]');
     const submitBtn = box.querySelector('[data-reschedule-submit]');
+    const durationInput = box.querySelector('[data-reschedule-duration]');
     const slotsUrl = box.getAttribute('data-slots-url') || 'api/slots.php';
     const apptId = box.getAttribute('data-appt-id') || '';
-    const duration = box.getAttribute('data-duration') || '60';
     let loadSeq = 0;
+
+    const getDuration = () => {
+      if (durationInput && durationInput.value) return durationInput.value;
+      return box.getAttribute('data-duration') || '60';
+    };
 
     const setSubmit = (enabled) => {
       if (!submitBtn) return;
@@ -158,16 +163,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const loadSlots = async () => {
       const date = dateSel ? dateSel.value : '';
       clearTime();
+      if (!slotsEl) return;
       if (!date) {
         slotsEl.innerHTML = '<p class="empty" style="grid-column:1/-1;padding:0.6rem 0">اول روز را انتخاب کنید.</p>';
         return;
       }
       const seq = ++loadSeq;
-      slotsEl.innerHTML = '<p class="muted" style="grid-column:1/-1;padding:0.6rem 0;text-align:center">در حال بارگذاری ساعت‌ها…</p>';
+      slotsEl.innerHTML = '<p class="muted" style="grid-column:1/-1;padding:0.6rem 0;text-align:center">در حال بارگذاری ساعت‌های خالی…</p>';
       try {
         const url = new URL(slotsUrl, window.location.origin);
         url.searchParams.set('date', date);
-        url.searchParams.set('duration', duration);
+        url.searchParams.set('duration', getDuration());
         if (apptId) url.searchParams.set('ignore', apptId);
         const res = await fetch(url.toString(), { headers: { Accept: 'application/json' } });
         const data = await res.json();
@@ -185,6 +191,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (dateSel) {
       dateSel.addEventListener('change', loadSlots);
+    }
+    if (durationInput) {
+      durationInput.addEventListener('change', loadSlots);
     }
     box.addEventListener('toggle', () => {
       if (box.open && dateSel && dateSel.value) loadSlots();

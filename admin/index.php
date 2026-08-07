@@ -443,7 +443,10 @@ $renderApptCard = static function (array $a) use ($returnFields, $view): void {
         <?php endif; ?>
       </div>
       <?php if (in_array($a['status'], ['pending', 'confirmed'], true)): ?>
-        <details class="appt-item__more">
+        <details class="appt-item__more" data-reschedule
+          data-appt-id="<?= (int) $a['id'] ?>"
+          data-duration="<?= (int) $a['duration_minutes'] ?>"
+          data-slots-url="<?= e(base_url('api/slots.php')) ?>">
           <summary>تغییر مدت / جابه‌جایی</summary>
           <form method="post" class="form-grid" style="margin-top:0.75rem">
             <?= csrf_field() ?>
@@ -455,15 +458,23 @@ $renderApptCard = static function (array $a) use ($returnFields, $view): void {
             </label>
             <button class="btn btn-sm" type="submit">ذخیره مدت</button>
           </form>
-          <form method="post" class="form-grid" style="margin-top:0.75rem">
+          <form method="post" class="form-grid reschedule-form" style="margin-top:0.75rem">
             <?= csrf_field() ?>
             <?php $returnFields(); ?>
             <input type="hidden" name="action" value="move">
             <input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
+            <input type="hidden" name="new_time" value="" data-reschedule-time>
             <label>تاریخ جدید<?= input_jalali_date('new_date', $a['appt_date'], ['required' => true]) ?></label>
-            <label>ساعت جدید<?= input_time_fa('new_time', $a['start_time'], ['required' => true, 'step' => 30]) ?></label>
-            <label>مدت<input type="number" name="new_duration" value="<?= (int) $a['duration_minutes'] ?>" min="15" step="15"></label>
-            <button class="btn btn-sm" type="submit">جابه‌جایی</button>
+            <label>مدت (دقیقه)
+              <input type="number" name="new_duration" value="<?= (int) $a['duration_minutes'] ?>" min="15" step="15" data-reschedule-duration>
+            </label>
+            <div>
+              <div class="muted" style="margin-bottom:0.45rem;font-weight:600">ساعت‌های خالی</div>
+              <div class="slot-grid" data-reschedule-slots>
+                <p class="empty" style="grid-column:1/-1;padding:0.6rem 0">در حال آماده‌سازی…</p>
+              </div>
+            </div>
+            <button class="btn btn-sm is-disabled" type="submit" data-reschedule-submit disabled>جابه‌جایی</button>
           </form>
         </details>
       <?php endif; ?>

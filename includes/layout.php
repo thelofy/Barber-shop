@@ -67,7 +67,7 @@ function render_footer(): void
     window.ARON_BOOK_BASE = <?= json_encode(rtrim(base_url('book.php'), '/'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
   </script>
   <script src="<?= e(base_url('assets/js/fa-datetime.js?v=timepick1')) ?>"></script>
-  <script src="<?= e(base_url('assets/js/app.js?v=manual1')) ?>"></script>
+  <script src="<?= e(base_url('assets/js/app.js?v=reschedslots1')) ?>"></script>
 </body>
 </html>
 <?php
@@ -147,7 +147,7 @@ function render_admin_footer(): void
     ?>
   </main>
   <script src="<?= e(base_url('assets/js/fa-datetime.js?v=timepick1')) ?>"></script>
-  <script src="<?= e(base_url('assets/js/app.js?v=manual1')) ?>"></script>
+  <script src="<?= e(base_url('assets/js/app.js?v=reschedslots1')) ?>"></script>
 </body>
 </html>
 <?php
