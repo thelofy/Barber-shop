@@ -59,7 +59,19 @@ if (is_post()) {
         redirect('book.php?step=time&date=' . urlencode($date));
     }
 
-    Sms::send($phone, Sms::pendingMessage($name), 'pending');
+    $svcName = '';
+    foreach (BookingService::activeServices() as $s) {
+        if ((int) $s['id'] === $serviceId) {
+            $svcName = $s['name'];
+            break;
+        }
+    }
+    Sms::sendTemplate($phone, 'pending', [
+        'name' => $name,
+        'service' => $svcName,
+        'date' => Jalali::formatFromGregorianDate($date),
+        'time' => time_hm($time),
+    ]);
     flash('ok', 'نوبت شما ثبت شد و در حال بررسی است. نتیجه از طریق پیامک اطلاع داده می‌شود.');
     redirect('account.php?code=' . urlencode($result['code']));
 }

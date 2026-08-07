@@ -9,56 +9,99 @@ final class Sms
             'pending' => [
                 'label' => 'ثبت نوبت (در انتظار تایید)',
                 'hint' => 'بعد از رزرو مشتری',
-                'vars' => '{name} {shop}',
-                'default' => "سلام {name}\nنوبت شما در {shop} ثبت شد و در حال بررسی است. نتیجه از طریق پیامک اطلاع داده می‌شود.",
+                'vars' => '{name} {service} {date} {time} {when} {shop}',
+                'default' => "سلام {name} عزیز\n"
+                    . "نوبت شما در {shop} با موفقیت ثبت شد و در صف بررسی است.\n"
+                    . "خدمت: {service}\n"
+                    . "زمان درخواستی: {when}\n"
+                    . "به‌زودی نتیجه تایید از طریق پیامک اعلام می‌شود.",
             ],
             'confirmed' => [
                 'label' => 'تایید نوبت',
                 'hint' => 'وقتی ادمین نوبت را تایید می‌کند یا ثبت دستی می‌زند',
                 'vars' => '{name} {service} {date} {time} {when} {code} {maps} {shop}',
-                'default' => "نوبت شما تایید شد.\nخدمت: {service}\nزمان: {when}\nکد پیگیری: {code}\n{maps}",
+                'default' => "سلام {name} عزیز\n"
+                    . "نوبت شما در {shop} تایید شد.\n"
+                    . "خدمت: {service}\n"
+                    . "تاریخ: {date}\n"
+                    . "ساعت: {time}\n"
+                    . "کد پیگیری: {code}\n"
+                    . "لطفاً به‌موقع حضور داشته باشید.\n"
+                    . "{maps}",
             ],
             'rejected' => [
                 'label' => 'رد نوبت',
                 'hint' => 'وقتی ادمین درخواست را رد می‌کند',
-                'vars' => '{name} {service} {date} {time} {shop}',
-                'default' => "متأسفانه نوبت شما تایید نشد. لطفاً زمان دیگری رزرو کنید.",
+                'vars' => '{name} {service} {date} {time} {when} {shop}',
+                'default' => "سلام {name} عزیز\n"
+                    . "متأسفانه نوبت درخواستی شما در {shop} تایید نشد.\n"
+                    . "خدمت: {service}\n"
+                    . "زمان درخواستی: {when}\n"
+                    . "لطفاً از طریق سایت زمان دیگری رزرو کنید.",
             ],
             'cancelled' => [
                 'label' => 'لغو نوبت توسط سالن',
                 'hint' => 'وقتی ادمین نوبت را لغو می‌کند',
-                'vars' => '{name} {service} {date} {time} {shop}',
-                'default' => "نوبت شما لغو شد. در صورت نیاز دوباره رزرو کنید.",
+                'vars' => '{name} {service} {date} {time} {when} {code} {shop}',
+                'default' => "سلام {name} عزیز\n"
+                    . "نوبت شما در {shop} لغو شد.\n"
+                    . "خدمت: {service}\n"
+                    . "زمان قبلی: {when}\n"
+                    . "کد: {code}\n"
+                    . "در صورت تمایل می‌توانید دوباره از سایت نوبت بگیرید.",
             ],
             'moved' => [
                 'label' => 'جابه‌جایی نوبت توسط سالن',
                 'hint' => 'وقتی ادمین زمان نوبت را عوض می‌کند',
-                'vars' => '{name} {service} {date} {time} {when} {new_date} {new_time} {maps} {shop}',
-                'default' => "نوبت شما به {new_date} ساعت {new_time} تغییر کرد.\n{maps}",
+                'vars' => '{name} {service} {date} {time} {when} {new_date} {new_time} {code} {maps} {shop}',
+                'default' => "سلام {name} عزیز\n"
+                    . "زمان نوبت شما در {shop} تغییر کرد.\n"
+                    . "خدمت: {service}\n"
+                    . "زمان جدید: {new_date} ساعت {new_time}\n"
+                    . "کد پیگیری: {code}\n"
+                    . "{maps}",
             ],
             'reschedule_ok' => [
                 'label' => 'تایید درخواست جابه‌جایی مشتری',
                 'hint' => 'وقتی درخواست جابه‌جایی مشتری قبول می‌شود',
                 'vars' => '{name} {service} {new_date} {new_time} {shop}',
-                'default' => "درخواست جابه‌جایی نوبت تایید شد: {new_date} ساعت {new_time}",
+                'default' => "سلام {name} عزیز\n"
+                    . "درخواست جابه‌جایی نوبت شما در {shop} تایید شد.\n"
+                    . "خدمت: {service}\n"
+                    . "زمان جدید: {new_date} ساعت {new_time}\n"
+                    . "منتظر حضور شما هستیم.",
             ],
             'reschedule_no' => [
                 'label' => 'رد درخواست جابه‌جایی مشتری',
                 'hint' => 'وقتی درخواست جابه‌جایی رد می‌شود',
-                'vars' => '{name} {service} {shop}',
-                'default' => "درخواست جابه‌جایی نوبت رد شد.",
+                'vars' => '{name} {service} {date} {time} {when} {shop}',
+                'default' => "سلام {name} عزیز\n"
+                    . "متأسفانه درخواست جابه‌جایی نوبت شما در {shop} تایید نشد.\n"
+                    . "نوبت فعلی شما همچنان معتبر است.\n"
+                    . "خدمت: {service}\n"
+                    . "زمان: {when}",
             ],
             'waitlist_open' => [
                 'label' => 'جای خالی شد',
                 'hint' => 'خودکار وقتی نوبتی آزاد می‌شود برای کسانی که «خبرم کن» زده‌اند',
                 'vars' => '{name} {service} {date} {url} {shop}',
-                'default' => "سلام {name}\nیک نوبت در تاریخ {date} خالی شد.\nهمین الان وارد سایت شوید و نوبت بگیرید:\n{url}",
+                'default' => "سلام {name} عزیز\n"
+                    . "یک نوبت در {shop} برای تاریخ {date} خالی شد.\n"
+                    . "خدمت موردنظر شما: {service}\n"
+                    . "اگر هنوز آزاد است، سریع از لینک زیر رزرو کنید:\n"
+                    . "{url}",
             ],
             'reminder' => [
                 'label' => 'یادآوری قبل از نوبت',
                 'hint' => 'پیامک یادآوری کرون',
                 'vars' => '{name} {service} {date} {time} {when} {code} {maps} {shop}',
-                'default' => "یادآوری نوبت {shop}\n{service}\n{when}\n{maps}",
+                'default' => "سلام {name} عزیز\n"
+                    . "یادآوری نوبت {shop}\n"
+                    . "خدمت: {service}\n"
+                    . "زمان: {when}\n"
+                    . "کد پیگیری: {code}\n"
+                    . "لطفاً چند دقیقه زودتر تشریف بیاورید.\n"
+                    . "{maps}",
             ],
         ];
     }

@@ -121,6 +121,7 @@ if (is_post()) {
             'new_time' => time_hm($newTime),
             'date' => Jalali::formatFromGregorianDate($newDate),
             'time' => time_hm($newTime),
+            'code' => $appt['code'] ?? '',
         ]));
         if ($oldDate !== $newDate) {
             BookingService::notifyWaitlistOnCancel($oldDate);
@@ -144,8 +145,8 @@ if (is_post()) {
         $rid = (int) ($_POST['rid'] ?? 0);
         $decide = $_POST['decide'] ?? '';
         $r = db()->prepare(
-            'SELECT r.*, a.customer_id, a.id AS appt_id, a.appt_date AS old_date, c.phone, c.name AS customer_name,
-                    s.name AS service_name
+            'SELECT r.*, a.customer_id, a.id AS appt_id, a.appt_date AS old_date, a.start_time AS old_start_time,
+                    c.phone, c.name AS customer_name, s.name AS service_name
              FROM reschedule_requests r
              JOIN appointments a ON a.id = r.appointment_id
              JOIN customers c ON c.id = a.customer_id
@@ -181,6 +182,8 @@ if (is_post()) {
             Sms::sendTemplate($req['phone'], 'reschedule_no', [
                 'name' => $req['customer_name'],
                 'service' => $req['service_name'],
+                'date' => Jalali::formatFromGregorianDate($req['old_date']),
+                'time' => time_hm($req['old_start_time']),
             ]);
             flash('ok', 'جابه‌جایی رد شد.');
         }
