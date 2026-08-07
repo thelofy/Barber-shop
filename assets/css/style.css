@@ -1465,6 +1465,16 @@ th { color: var(--muted); font-weight: 650; }
   border-color: transparent;
 }
 body.is-admin-menu-open { overflow: hidden; }
+.admin-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: rgba(28, 24, 20, 0.28);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fadeIn 0.25s var(--smooth);
+}
+.admin-menu-backdrop[hidden] { display: none !important; }
 .admin-main { color: var(--label); }
 
 @media (min-width: 900px) {
