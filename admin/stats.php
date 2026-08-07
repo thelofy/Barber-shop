@@ -3,59 +3,472 @@ require __DIR__ . '/../includes/bootstrap.php';
 require_admin();
 
 $today = date('Y-m-d');
-$weekStart = date('Y-m-d', strtotime('today -6 days'));
-$monthAgo = date('Y-m-d', strtotime('today -30 days'));
+$period = $_GET['period'] ?? '30d';
+if (!in_array($period, ['today', '7d', '30d', 'month'], true)) {
+    $period = '30d';
+}
 
-$stmt = db()->prepare(
-    "SELECT COUNT(*) FROM appointments WHERE appt_date = ? AND status IN ('pending','confirmed','done')"
+[$from, $to, $periodLabel] = match ($period) {
+    'today' => [$today, $today, 'امروز'],
+    '7d' => [date('Y-m-d', strtotime($today . ' -6 days')), $today, '۷ روز اخیر'],
+    'month' => [date('Y-m-01'), $today, 'این ماه'],
+    default => [date('Y-m-d', strtotime($today . ' -29 days')), $today, '۳۰ روز اخیر'],
+};
+
+$activeStatuses = "('pending','confirmed','done')";
+$closedOk = "('confirmed','done')";
+
+$countBetween = static function (string $sql, array $params = []): int {
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+    return (int) $stmt->fetchColumn();
+};
+
+$fetchAll = static function (string $sql, array $params = []): array {
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+    return $stmt->fetchAll();
+};
+
+// —— نمای سریع امروز ——
+$todayByStatus = $fetchAll(
+    "SELECT status, COUNT(*) AS cnt FROM appointments WHERE appt_date = ? GROUP BY status",
+    [$today]
 );
-$stmt->execute([$today]);
-$todayCount = (int) $stmt->fetchColumn();
-
-$stmt = db()->prepare(
-    "SELECT COUNT(*) FROM appointments WHERE appt_date BETWEEN ? AND ? AND status IN ('confirmed','done','pending')"
+$todayMap = [];
+foreach ($todayByStatus as $r) {
+    $todayMap[$r['status']] = (int) $r['cnt'];
+}
+$todayActive = ($todayMap['pending'] ?? 0) + ($todayMap['confirmed'] ?? 0) + ($todayMap['done'] ?? 0);
+$todayMinutes = $countBetween(
+    "SELECT COALESCE(SUM(duration_minutes),0) FROM appointments
+     WHERE appt_date = ? AND status IN ('pending','confirmed','done')",
+    [$today]
 );
-$stmt->execute([$weekStart, $today]);
-$weekCount = (int) $stmt->fetchColumn();
+$todaySlots = BookingService::slotsForDate($today);
+$todayFree = count(array_filter($todaySlots, fn($s) => $s['available']));
+$todayTotalSlots = count($todaySlots);
+$pendingResched = $countBetween("SELECT COUNT(*) FROM reschedule_requests WHERE status = 'pending'");
+$waitWaiting = $countBetween("SELECT COUNT(*) FROM waitlist WHERE status = 'waiting'");
+$waitNotified = $countBetween("SELECT COUNT(*) FROM waitlist WHERE status = 'notified'");
 
-$stmt = db()->prepare(
-    "SELECT COUNT(*) FROM appointments WHERE status = 'no_show' AND appt_date >= ?"
+// —— آمار بازه ——
+$statusRows = $fetchAll(
+    "SELECT status, COUNT(*) AS cnt FROM appointments
+     WHERE appt_date BETWEEN ? AND ? GROUP BY status",
+    [$from, $to]
 );
-$stmt->execute([$monthAgo]);
-$noShow = (int) $stmt->fetchColumn();
+$statusMap = [
+    'pending' => 0,
+    'confirmed' => 0,
+    'done' => 0,
+    'cancelled' => 0,
+    'rejected' => 0,
+    'no_show' => 0,
+];
+foreach ($statusRows as $r) {
+    if (isset($statusMap[$r['status']])) {
+        $statusMap[$r['status']] = (int) $r['cnt'];
+    }
+}
+$periodTotal = array_sum($statusMap);
+$periodMinutes = $countBetween(
+    "SELECT COALESCE(SUM(duration_minutes),0) FROM appointments
+     WHERE appt_date BETWEEN ? AND ? AND status IN ('confirmed','done')",
+    [$from, $to]
+);
+$periodHours = round($periodMinutes / 60, 1);
 
-$pending = (int) db()->query("SELECT COUNT(*) FROM appointments WHERE status = 'pending'")->fetchColumn();
+$doneLike = $statusMap['done'] + $statusMap['confirmed'] + $statusMap['no_show'];
+$completionRate = $doneLike > 0
+    ? (int) round(100 * $statusMap['done'] / $doneLike)
+    : 0;
+$noShowRate = $doneLike > 0
+    ? (int) round(100 * $statusMap['no_show'] / $doneLike)
+    : 0;
+$cancelRate = $periodTotal > 0
+    ? (int) round(100 * ($statusMap['cancelled'] + $statusMap['rejected']) / $periodTotal)
+    : 0;
 
-$stmt = db()->prepare(
-    "SELECT s.name, COUNT(*) AS cnt
+// روند ۱۴ روز (همیشه برای نمودار)
+$trendFrom = date('Y-m-d', strtotime($today . ' -13 days'));
+$trendRows = $fetchAll(
+    "SELECT appt_date, status, COUNT(*) AS cnt FROM appointments
+     WHERE appt_date BETWEEN ? AND ?
+     GROUP BY appt_date, status",
+    [$trendFrom, $today]
+);
+$trend = [];
+for ($i = 13; $i >= 0; $i--) {
+    $d = date('Y-m-d', strtotime($today . " -$i days"));
+    $trend[$d] = ['active' => 0, 'done' => 0, 'lost' => 0];
+}
+foreach ($trendRows as $r) {
+    $d = $r['appt_date'];
+    if (!isset($trend[$d])) {
+        continue;
+    }
+    $c = (int) $r['cnt'];
+    if (in_array($r['status'], ['pending', 'confirmed'], true)) {
+        $trend[$d]['active'] += $c;
+    } elseif ($r['status'] === 'done') {
+        $trend[$d]['done'] += $c;
+    } elseif (in_array($r['status'], ['cancelled', 'rejected', 'no_show'], true)) {
+        $trend[$d]['lost'] += $c;
+    }
+}
+$trendMax = 1;
+foreach ($trend as $t) {
+    $trendMax = max($trendMax, $t['active'] + $t['done'] + $t['lost']);
+}
+
+// خدمات
+$services = $fetchAll(
+    "SELECT s.name, COUNT(*) AS cnt, COALESCE(SUM(a.duration_minutes),0) AS mins
      FROM appointments a
      JOIN services s ON s.id = a.service_id
-     WHERE a.appt_date >= ?
-       AND a.status IN ('confirmed','done')
+     WHERE a.appt_date BETWEEN ? AND ?
+       AND a.status IN ('confirmed','done','pending')
      GROUP BY s.id, s.name
-     ORDER BY cnt DESC
-     LIMIT 5"
+     ORDER BY cnt DESC",
+    [$from, $to]
 );
-$stmt->execute([$monthAgo]);
-$popular = $stmt->fetchAll();
+$svcMax = 1;
+foreach ($services as $s) {
+    $svcMax = max($svcMax, (int) $s['cnt']);
+}
+
+// شلوغ‌ترین ساعت‌ها
+$hourRows = $fetchAll(
+    "SELECT substr(start_time,1,2) AS hh, COUNT(*) AS cnt
+     FROM appointments
+     WHERE appt_date BETWEEN ? AND ?
+       AND status IN ('pending','confirmed','done')
+     GROUP BY substr(start_time,1,2)
+     ORDER BY hh",
+    [$from, $to]
+);
+$hourMax = 1;
+foreach ($hourRows as $h) {
+    $hourMax = max($hourMax, (int) $h['cnt']);
+}
+
+// شلوغ‌ترین روزهای هفته
+$weekdayRows = $fetchAll(
+    "SELECT appt_date, COUNT(*) AS cnt
+     FROM appointments
+     WHERE appt_date BETWEEN ? AND ?
+       AND status IN ('pending','confirmed','done')
+     GROUP BY appt_date",
+    [$from, $to]
+);
+$weekdayNames = Jalali::weekdays();
+$weekdayCounts = array_fill(0, 7, 0);
+foreach ($weekdayRows as $r) {
+    $ts = strtotime($r['appt_date'] . ' 12:00:00');
+    if ($ts === false) {
+        continue;
+    }
+    $wd = Jalali::weekdayFromTs($ts);
+    $weekdayCounts[$wd] += (int) $r['cnt'];
+}
+$wdMax = max(1, ...$weekdayCounts);
+
+// مشتریان
+$newCustomers = $countBetween(
+    'SELECT COUNT(*) FROM customers WHERE date(created_at) BETWEEN ? AND ?',
+    [$from, $to]
+);
+$totalCustomers = $countBetween('SELECT COUNT(*) FROM customers');
+$returning = $fetchAll(
+    "SELECT c.name, c.phone, COUNT(*) AS cnt
+     FROM appointments a
+     JOIN customers c ON c.id = a.customer_id
+     WHERE a.appt_date BETWEEN ? AND ?
+       AND a.status IN ('confirmed','done')
+     GROUP BY c.id, c.name, c.phone
+     HAVING COUNT(*) >= 2
+     ORDER BY cnt DESC
+     LIMIT 8",
+    [$from, $to]
+);
+$topCustomers = $fetchAll(
+    "SELECT c.id, c.name, c.phone, COUNT(*) AS cnt
+     FROM appointments a
+     JOIN customers c ON c.id = a.customer_id
+     WHERE a.appt_date BETWEEN ? AND ?
+       AND a.status IN ('confirmed','done','pending')
+     GROUP BY c.id, c.name, c.phone
+     ORDER BY cnt DESC
+     LIMIT 8",
+    [$from, $to]
+);
+
+// پیامک
+$smsTotal = $countBetween(
+    'SELECT COUNT(*) FROM sms_log WHERE date(created_at) BETWEEN ? AND ?',
+    [$from, $to]
+);
+$smsOk = $countBetween(
+    'SELECT COUNT(*) FROM sms_log WHERE date(created_at) BETWEEN ? AND ? AND success = 1',
+    [$from, $to]
+);
+$smsRate = $smsTotal > 0 ? (int) round(100 * $smsOk / $smsTotal) : 0;
+
+// نوبت‌های آینده
+$upcoming = $countBetween(
+    "SELECT COUNT(*) FROM appointments
+     WHERE appt_date > ? AND status IN ('pending','confirmed')",
+    [$today]
+);
+$upcomingToday = ($todayMap['pending'] ?? 0) + ($todayMap['confirmed'] ?? 0);
+
+$pct = static function (int $n, int $max): int {
+    return (int) round(100 * $n / max(1, $max));
+};
+
+$periods = [
+    'today' => 'امروز',
+    '7d' => '۷ روز',
+    '30d' => '۳۰ روز',
+    'month' => 'این ماه',
+];
 
 render_admin_header('آمار');
 ?>
-<div class="stats-grid">
-  <div class="stat"><strong><?= e(persian_digits((string) $todayCount)) ?></strong><span>نوبت امروز</span></div>
-  <div class="stat"><strong><?= e(persian_digits((string) $weekCount)) ?></strong><span>۷ روز اخیر</span></div>
-  <div class="stat"><strong><?= e(persian_digits((string) $pending)) ?></strong><span>در انتظار تایید</span></div>
-  <div class="stat"><strong><?= e(persian_digits((string) $noShow)) ?></strong><span>حاضر نشد (۳۰ روز)</span></div>
+
+<nav class="stats-periods" aria-label="بازه گزارش">
+  <?php foreach ($periods as $key => $label): ?>
+    <a class="stats-period<?= $period === $key ? ' is-active' : '' ?>"
+       href="<?= e(base_url('admin/stats.php?period=' . $key)) ?>"><?= e($label) ?></a>
+  <?php endforeach; ?>
+</nav>
+<p class="stats-period-note muted">
+  گزارش <?= e($periodLabel) ?>
+  · از <?= e(persian_digits(Jalali::formatFromGregorianDate($from, false))) ?>
+  تا <?= e(persian_digits(Jalali::formatFromGregorianDate($to, false))) ?>
+</p>
+
+<section class="stats-section">
+  <header class="stats-section__head">
+    <h2>وضعیت امروز</h2>
+    <a class="btn btn-sm btn-ghost" href="<?= e(base_url('admin/index.php?view=day&day=' . urlencode($today))) ?>">نوبت‌های امروز</a>
+  </header>
+  <div class="stats-grid">
+    <div class="stat"><strong><?= e(persian_digits((string) $todayActive)) ?></strong><span>نوبت فعال امروز</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $upcomingToday)) ?></strong><span>باقی‌مانده امروز</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $todayMap['done'] ?? '0')) ?></strong><span>انجام‌شده امروز</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $todayFree)) ?>/<?= e(persian_digits((string) max(1, $todayTotalSlots))) ?></strong><span>اسلات خالی</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $todayMinutes)) ?></strong><span>دقیقه رزرو امروز</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $pendingResched)) ?></strong><span>درخواست جابه‌جایی</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $waitWaiting)) ?></strong><span>لیست انتظار</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $upcoming)) ?></strong><span>نوبت روزهای بعد</span></div>
+  </div>
+</section>
+
+<section class="stats-section">
+  <header class="stats-section__head">
+    <h2>خلاصه <?= e($periodLabel) ?></h2>
+  </header>
+  <div class="stats-grid">
+    <div class="stat"><strong><?= e(persian_digits((string) $periodTotal)) ?></strong><span>کل نوبت‌ها</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $statusMap['done'])) ?></strong><span>انجام‌شده</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $statusMap['confirmed'])) ?></strong><span>تایید شده</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $statusMap['pending'])) ?></strong><span>در انتظار تایید</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $statusMap['cancelled'])) ?></strong><span>لغو شده</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $statusMap['rejected'])) ?></strong><span>رد شده</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $statusMap['no_show'])) ?></strong><span>حاضر نشد</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $periodHours)) ?></strong><span>ساعت کار تقریبی</span></div>
+  </div>
+  <div class="stats-rates">
+    <div class="stats-rate">
+      <span class="stats-rate__label">نرخ انجام</span>
+      <strong><?= e(persian_digits((string) $completionRate)) ?>٪</strong>
+      <div class="stats-bar"><i style="width:<?= (int) $completionRate ?>%"></i></div>
+    </div>
+    <div class="stats-rate">
+      <span class="stats-rate__label">نرخ حاضرنشدن</span>
+      <strong><?= e(persian_digits((string) $noShowRate)) ?>٪</strong>
+      <div class="stats-bar stats-bar--warn"><i style="width:<?= (int) $noShowRate ?>%"></i></div>
+    </div>
+    <div class="stats-rate">
+      <span class="stats-rate__label">نرخ لغو/رد</span>
+      <strong><?= e(persian_digits((string) $cancelRate)) ?>٪</strong>
+      <div class="stats-bar stats-bar--danger"><i style="width:<?= (int) $cancelRate ?>%"></i></div>
+    </div>
+  </div>
+</section>
+
+<section class="stats-section panel">
+  <header class="stats-section__head">
+    <h2>روند ۱۴ روز اخیر</h2>
+    <p class="muted">انجام‌شده + فعال + از دست‌رفته</p>
+  </header>
+  <div class="stats-trend" role="img" aria-label="نمودار روند نوبت‌ها">
+    <?php foreach ($trend as $d => $t):
+      $sum = $t['done'] + $t['active'] + $t['lost'];
+      $h = $pct($sum, $trendMax);
+      $isToday = $d === $today;
+      $label = persian_digits(Jalali::formatFromGregorianDate($d, false));
+      // فقط روز ماه برای زیر میله
+      $parts = explode('-', Jalali::gregorianToJalaliYmd($d));
+      $dayNum = persian_digits($parts[2] ?? '');
+    ?>
+      <div class="stats-trend__col<?= $isToday ? ' is-today' : '' ?>" title="<?= e($label . ' · ' . $sum) ?>">
+        <div class="stats-trend__stack" style="height:<?= max(8, $h) ?>%">
+          <?php if ($t['done']): ?><span class="is-done" style="flex:<?= (int) $t['done'] ?>"></span><?php endif; ?>
+          <?php if ($t['active']): ?><span class="is-active" style="flex:<?= (int) $t['active'] ?>"></span><?php endif; ?>
+          <?php if ($t['lost']): ?><span class="is-lost" style="flex:<?= (int) $t['lost'] ?>"></span><?php endif; ?>
+        </div>
+        <em><?= e($dayNum) ?></em>
+      </div>
+    <?php endforeach; ?>
+  </div>
+  <div class="stats-legend">
+    <span><i class="is-done"></i> انجام‌شده</span>
+    <span><i class="is-active"></i> فعال</span>
+    <span><i class="is-lost"></i> لغو/رد/غایب</span>
+  </div>
+</section>
+
+<div class="stats-split">
+  <section class="stats-section panel">
+    <header class="stats-section__head">
+      <h2>خدمات در <?= e($periodLabel) ?></h2>
+    </header>
+    <?php if (!$services): ?>
+      <p class="empty">نوبتی در این بازه نیست.</p>
+    <?php else: ?>
+      <ul class="stats-rank">
+        <?php foreach ($services as $s): ?>
+          <li>
+            <div class="stats-rank__row">
+              <strong><?= e($s['name']) ?></strong>
+              <span><?= e(persian_digits((string) $s['cnt'])) ?> نوبت · <?= e(persian_digits((string) $s['mins'])) ?> دقیقه</span>
+            </div>
+            <div class="stats-bar"><i style="width:<?= $pct((int) $s['cnt'], $svcMax) ?>%"></i></div>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
+  </section>
+
+  <section class="stats-section panel">
+    <header class="stats-section__head">
+      <h2>وضعیت نوبت‌ها</h2>
+    </header>
+    <ul class="stats-rank">
+      <?php
+        $statusLabels = [
+          'done' => 'انجام‌شده',
+          'confirmed' => 'تایید شده',
+          'pending' => 'در انتظار',
+          'cancelled' => 'لغو شده',
+          'rejected' => 'رد شده',
+          'no_show' => 'حاضر نشد',
+        ];
+        $stMax = max(1, ...array_values($statusMap));
+        foreach ($statusLabels as $key => $label):
+          $n = $statusMap[$key];
+      ?>
+        <li>
+          <div class="stats-rank__row">
+            <strong><?= e($label) ?></strong>
+            <span><?= e(persian_digits((string) $n)) ?></span>
+          </div>
+          <div class="stats-bar"><i style="width:<?= $pct($n, $stMax) ?>%"></i></div>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  </section>
 </div>
 
-<div class="panel">
-  <h2>محبوب‌ترین خدمات (۳۰ روز)</h2>
-  <?php if (!$popular): ?>
-    <p class="muted">داده‌ای نیست.</p>
-  <?php else: ?>
-    <?php foreach ($popular as $p): ?>
-      <p><?= e($p['name']) ?> — <?= e(persian_digits((string) $p['cnt'])) ?></p>
-    <?php endforeach; ?>
-  <?php endif; ?>
+<div class="stats-split">
+  <section class="stats-section panel">
+    <header class="stats-section__head">
+      <h2>شلوغ‌ترین ساعت‌ها</h2>
+    </header>
+    <?php if (!$hourRows): ?>
+      <p class="empty">داده‌ای نیست.</p>
+    <?php else: ?>
+      <ul class="stats-rank">
+        <?php foreach ($hourRows as $h):
+          $hh = persian_digits(str_pad($h['hh'], 2, '0', STR_PAD_LEFT) . ':۰۰');
+        ?>
+          <li>
+            <div class="stats-rank__row">
+              <strong dir="ltr"><?= e($hh) ?></strong>
+              <span><?= e(persian_digits((string) $h['cnt'])) ?> نوبت</span>
+            </div>
+            <div class="stats-bar"><i style="width:<?= $pct((int) $h['cnt'], $hourMax) ?>%"></i></div>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
+  </section>
+
+  <section class="stats-section panel">
+    <header class="stats-section__head">
+      <h2>شلوغ‌ترین روز هفته</h2>
+    </header>
+    <ul class="stats-rank">
+      <?php for ($w = 0; $w < 7; $w++): ?>
+        <li>
+          <div class="stats-rank__row">
+            <strong><?= e($weekdayNames[$w]) ?></strong>
+            <span><?= e(persian_digits((string) $weekdayCounts[$w])) ?> نوبت</span>
+          </div>
+          <div class="stats-bar"><i style="width:<?= $pct($weekdayCounts[$w], $wdMax) ?>%"></i></div>
+        </li>
+      <?php endfor; ?>
+    </ul>
+  </section>
 </div>
+
+<div class="stats-split">
+  <section class="stats-section panel">
+    <header class="stats-section__head">
+      <h2>مشتریان</h2>
+    </header>
+    <div class="stats-grid stats-grid--tight">
+      <div class="stat"><strong><?= e(persian_digits((string) $totalCustomers)) ?></strong><span>کل مشتریان</span></div>
+      <div class="stat"><strong><?= e(persian_digits((string) $newCustomers)) ?></strong><span>جدید در بازه</span></div>
+      <div class="stat"><strong><?= e(persian_digits((string) count($returning))) ?></strong><span>بازدید مجدد (≥۲)</span></div>
+    </div>
+    <h3 class="stats-subhead">پرمراجعه‌ترین‌ها</h3>
+    <?php if (!$topCustomers): ?>
+      <p class="empty">داده‌ای نیست.</p>
+    <?php else: ?>
+      <ul class="stats-people">
+        <?php foreach ($topCustomers as $c): ?>
+          <li>
+            <a href="<?= e(base_url('admin/customer.php?id=' . (int) $c['id'])) ?>">
+              <strong><?= e($c['name']) ?></strong>
+              <span dir="ltr"><?= e($c['phone']) ?></span>
+            </a>
+            <em><?= e(persian_digits((string) $c['cnt'])) ?> نوبت</em>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
+  </section>
+
+  <section class="stats-section panel">
+    <header class="stats-section__head">
+      <h2>عملیات و پیامک</h2>
+    </header>
+    <div class="stats-grid stats-grid--tight">
+      <div class="stat"><strong><?= e(persian_digits((string) $smsTotal)) ?></strong><span>پیامک بازه</span></div>
+      <div class="stat"><strong><?= e(persian_digits((string) $smsRate)) ?>٪</strong><span>موفقیت ارسال</span></div>
+      <div class="stat"><strong><?= e(persian_digits((string) $waitWaiting)) ?></strong><span>منتظر جای خالی</span></div>
+      <div class="stat"><strong><?= e(persian_digits((string) $waitNotified)) ?></strong><span>خبر داده‌شده</span></div>
+    </div>
+    <div class="stats-actions">
+      <a class="btn btn-sm btn-ghost" href="<?= e(base_url('admin/waitlist.php')) ?>">لیست انتظار</a>
+      <a class="btn btn-sm btn-ghost" href="<?= e(base_url('admin/index.php?view=all&status=pending')) ?>">نوبت‌های در انتظار</a>
+      <a class="btn btn-sm btn-ghost" href="<?= e(base_url('admin/customers.php')) ?>">مشتریان</a>
+    </div>
+  </section>
+</div>
+
 <?php render_admin_footer(); ?>
