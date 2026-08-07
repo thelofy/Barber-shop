@@ -22,9 +22,9 @@ if (is_post()) {
             flash('error', 'اطلاعات لیست انتظار ناقص است.');
             redirect('book.php?step=waitlist&date=' . urlencode($date));
         }
-        $cid = BookingService::findOrCreateCustomer($phone, $name);
-        set_customer_phone_session($phone);
-        $joined = BookingService::joinWaitlist($cid, $serviceId, $date);
+    $cid = BookingService::findOrCreateCustomer($phone, $name);
+    set_customer_phone_session($phone);
+    $joined = BookingService::joinWaitlist($cid, $serviceId, $date);
         if (!$joined['ok']) {
             flash('error', $joined['error'] ?? 'ثبت لیست انتظار ناموفق بود.');
             redirect('book.php?step=waitlist&date=' . urlencode($date));
@@ -34,7 +34,7 @@ if (is_post()) {
         } else {
             flash('ok', 'ثبت شد. به‌محض خالی شدن نوبت، پیامک خودکار با لینک رزرو برایتان می‌آید.');
         }
-        redirect('account.php');
+        redirect('book.php');
     }
 
     $phone = normalize_phone($_POST['phone'] ?? '');
@@ -72,7 +72,8 @@ if (is_post()) {
         'date' => Jalali::formatFromGregorianDate($date),
         'time' => time_hm($time),
     ]);
-    flash('ok', 'نوبت شما ثبت شد و در حال بررسی است. نتیجه از طریق پیامک اطلاع داده می‌شود.');
+    set_customer_verified_session($phone, $result['code']);
+    flash('ok', 'نوبت شما ثبت شد و در حال بررسی است. نتیجه از طریق پیامک اطلاع داده می‌شود. کد پیگیری: ' . $result['code']);
     redirect('account.php?code=' . urlencode($result['code']));
 }
 
