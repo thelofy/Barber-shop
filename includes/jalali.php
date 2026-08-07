@@ -105,4 +105,26 @@ final class Jalali
         $d = (int) date('j');
         return self::toJalali($y, $m, $d);
     }
+
+    public static function jalaliMonthLength(int $jy, int $jm): int
+    {
+        if ($jm <= 6) {
+            return 31;
+        }
+        if ($jm <= 11) {
+            return 30;
+        }
+        $breaks = [1, 5, 9, 13, 17, 22, 26, 30];
+        return in_array($jy % 33, $breaks, true) ? 30 : 29;
+    }
+
+    /** ابتدا و انتهای ماه شمسی جاری به صورت میلادی Y-m-d */
+    public static function currentJalaliMonthGregorianRange(): array
+    {
+        [$jy, $jm] = self::todayJalaliParts();
+        $from = self::jalaliYmdToGregorian(sprintf('%04d-%02d-01', $jy, $jm));
+        $last = self::jalaliMonthLength($jy, $jm);
+        $to = self::jalaliYmdToGregorian(sprintf('%04d-%02d-%02d', $jy, $jm, $last));
+        return [$from, $to];
+    }
 }

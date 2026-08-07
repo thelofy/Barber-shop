@@ -1480,11 +1480,19 @@ th { color: var(--muted); font-weight: 650; }
   margin-bottom: 0.25rem;
 }
 .stats-rank__row strong { font-size: 0.92rem; }
+.stats-trend__stack.is-empty {
+  background: rgba(180, 168, 154, 0.18);
+}
+.stats-trend__col.has-data em {
+  color: var(--text);
+  font-weight: 800;
+}
 .stats-rank__row span {
-  font-size: 0.78rem;
-  color: var(--muted);
-  font-weight: 650;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  font-weight: 750;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .stats-subhead {
   margin: 0.35rem 0 0.55rem;

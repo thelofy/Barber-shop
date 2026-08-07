@@ -3,21 +3,30 @@ require __DIR__ . '/../includes/bootstrap.php';
 require_admin();
 
 $today = date('Y-m-d');
+$ahead = setting_int('booking_days_ahead', 14);
 $period = $_GET['period'] ?? '30d';
 if (!in_array($period, ['today', '7d', '30d', 'month'], true)) {
     $period = '30d';
 }
 
+// بازه‌ها نوبت‌های آینده را هم پوشش می‌دهند (قبلاً فقط تا امروز بود و داده خالی می‌شد)
 [$from, $to, $periodLabel] = match ($period) {
     'today' => [$today, $today, 'امروز'],
-    '7d' => [date('Y-m-d', strtotime($today . ' -6 days')), $today, '۷ روز اخیر'],
-    'month' => [date('Y-m-01'), $today, 'این ماه'],
-    default => [date('Y-m-d', strtotime($today . ' -29 days')), $today, '۳۰ روز اخیر'],
+    '7d' => [
+        date('Y-m-d', strtotime($today . ' -6 days')),
+        date('Y-m-d', strtotime($today . ' +7 days')),
+        'هفته اطراف',
+    ],
+    'month' => (static function () use ($today): array {
+        [$mFrom, $mTo] = Jalali::currentJalaliMonthGregorianRange();
+        return [$mFrom, $mTo, 'این ماه شمسی'];
+    })(),
+    default => [
+        date('Y-m-d', strtotime($today . ' -29 days')),
+        date('Y-m-d', strtotime($today . ' +' . $ahead . ' days')),
+        '۳۰ روز + آینده',
+    ],
 };
-
-$activeStatuses = "('pending','confirmed','done')";
-$closedOk = "('confirmed','done')";
-
 $countBetween = static function (string $sql, array $params = []): int {
     $stmt = db()->prepare($sql);
     $stmt->execute($params);
@@ -99,17 +108,18 @@ $cancelRate = $periodTotal > 0
     ? (int) round(100 * ($statusMap['cancelled'] + $statusMap['rejected']) / $periodTotal)
     : 0;
 
-// روند ۱۴ روز (همیشه برای نمودار)
-$trendFrom = date('Y-m-d', strtotime($today . ' -13 days'));
+// روند: ۷ روز گذشته + ۷ روز آینده
+$trendFrom = date('Y-m-d', strtotime($today . ' -6 days'));
+$trendTo = date('Y-m-d', strtotime($today . ' +7 days'));
 $trendRows = $fetchAll(
     "SELECT appt_date, status, COUNT(*) AS cnt FROM appointments
      WHERE appt_date BETWEEN ? AND ?
      GROUP BY appt_date, status",
-    [$trendFrom, $today]
+    [$trendFrom, $trendTo]
 );
 $trend = [];
-for ($i = 13; $i >= 0; $i--) {
-    $d = date('Y-m-d', strtotime($today . " -$i days"));
+for ($i = -6; $i <= 7; $i++) {
+    $d = date('Y-m-d', strtotime($today . ($i >= 0 ? " +$i days" : " $i days")));
     $trend[$d] = ['active' => 0, 'done' => 0, 'lost' => 0];
 }
 foreach ($trendRows as $r) {
@@ -131,13 +141,12 @@ foreach ($trend as $t) {
     $trendMax = max($trendMax, $t['active'] + $t['done'] + $t['lost']);
 }
 
-// خدمات
+// خدمات — همه وضعیت‌های رزروشده در بازه
 $services = $fetchAll(
     "SELECT s.name, COUNT(*) AS cnt, COALESCE(SUM(a.duration_minutes),0) AS mins
      FROM appointments a
      JOIN services s ON s.id = a.service_id
      WHERE a.appt_date BETWEEN ? AND ?
-       AND a.status IN ('confirmed','done','pending')
      GROUP BY s.id, s.name
      ORDER BY cnt DESC",
     [$from, $to]
@@ -238,7 +247,7 @@ $pct = static function (int $n, int $max): int {
 
 $periods = [
     'today' => 'امروز',
-    '7d' => '۷ روز',
+    '7d' => 'هفته',
     '30d' => '۳۰ روز',
     'month' => 'این ماه',
 ];
@@ -310,21 +319,20 @@ render_admin_header('آمار');
 
 <section class="stats-section panel">
   <header class="stats-section__head">
-    <h2>روند ۱۴ روز اخیر</h2>
-    <p class="muted">انجام‌شده + فعال + از دست‌رفته</p>
+    <h2>روند ۲ هفته</h2>
+    <p class="muted">۷ روز گذشته تا ۷ روز آینده</p>
   </header>
   <div class="stats-trend" role="img" aria-label="نمودار روند نوبت‌ها">
     <?php foreach ($trend as $d => $t):
       $sum = $t['done'] + $t['active'] + $t['lost'];
-      $h = $pct($sum, $trendMax);
+      $h = $sum > 0 ? max(12, $pct($sum, $trendMax)) : 4;
       $isToday = $d === $today;
       $label = persian_digits(Jalali::formatFromGregorianDate($d, false));
-      // فقط روز ماه برای زیر میله
       $parts = explode('-', Jalali::gregorianToJalaliYmd($d));
-      $dayNum = persian_digits($parts[2] ?? '');
+      $dayNum = persian_digits((string) (int) ($parts[2] ?? '0'));
     ?>
-      <div class="stats-trend__col<?= $isToday ? ' is-today' : '' ?>" title="<?= e($label . ' · ' . $sum) ?>">
-        <div class="stats-trend__stack" style="height:<?= max(8, $h) ?>%">
+      <div class="stats-trend__col<?= $isToday ? ' is-today' : '' ?><?= $sum > 0 ? ' has-data' : '' ?>" title="<?= e($label . ' · ' . persian_digits((string) $sum) . ' نوبت') ?>">
+        <div class="stats-trend__stack<?= $sum === 0 ? ' is-empty' : '' ?>" style="height:<?= (int) $h ?>%">
           <?php if ($t['done']): ?><span class="is-done" style="flex:<?= (int) $t['done'] ?>"></span><?php endif; ?>
           <?php if ($t['active']): ?><span class="is-active" style="flex:<?= (int) $t['active'] ?>"></span><?php endif; ?>
           <?php if ($t['lost']): ?><span class="is-lost" style="flex:<?= (int) $t['lost'] ?>"></span><?php endif; ?>
