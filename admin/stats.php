@@ -259,9 +259,9 @@ render_admin_header('آمار');
     <div class="stat"><strong><?= e(persian_digits((string) $upcomingToday)) ?></strong><span>باقی‌مانده امروز</span></div>
     <div class="stat"><strong><?= e(persian_digits((string) $todayMap['done'] ?? '0')) ?></strong><span>انجام‌شده امروز</span></div>
     <div class="stat"><strong><?= e(persian_digits((string) $todayFree)) ?>/<?= e(persian_digits((string) max(1, $todayTotalSlots))) ?></strong><span>اسلات خالی</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $waitWaiting)) ?></strong><span>منتظر جای خالی</span></div>
     <div class="stat"><strong><?= e(persian_digits((string) $todayMinutes)) ?></strong><span>دقیقه رزرو امروز</span></div>
     <div class="stat"><strong><?= e(persian_digits((string) $pendingResched)) ?></strong><span>درخواست جابه‌جایی</span></div>
-    <div class="stat"><strong><?= e(persian_digits((string) $waitWaiting)) ?></strong><span>لیست انتظار</span></div>
     <div class="stat"><strong><?= e(persian_digits((string) $upcoming)) ?></strong><span>نوبت روزهای بعد</span></div>
   </div>
 </section>
@@ -461,10 +461,9 @@ render_admin_header('آمار');
       <div class="stat"><strong><?= e(persian_digits((string) $smsTotal)) ?></strong><span>پیامک بازه</span></div>
       <div class="stat"><strong><?= e(persian_digits((string) $smsRate)) ?>٪</strong><span>موفقیت ارسال</span></div>
       <div class="stat"><strong><?= e(persian_digits((string) $waitWaiting)) ?></strong><span>منتظر جای خالی</span></div>
-      <div class="stat"><strong><?= e(persian_digits((string) $waitNotified)) ?></strong><span>خبر داده‌شده</span></div>
+      <div class="stat"><strong><?= e(persian_digits((string) $waitNotified)) ?></strong><span>خبر خودکار داده‌شده</span></div>
     </div>
     <div class="stats-actions">
-      <a class="btn btn-sm btn-ghost" href="<?= e(base_url('admin/waitlist.php')) ?>">لیست انتظار</a>
       <a class="btn btn-sm btn-ghost" href="<?= e(base_url('admin/index.php?view=all&status=pending')) ?>">نوبت‌های در انتظار</a>
       <a class="btn btn-sm btn-ghost" href="<?= e(base_url('admin/customers.php')) ?>">مشتریان</a>
     </div>

@@ -97,7 +97,7 @@ if (is_post()) {
         db()->prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?")->execute([$id]);
         Sms::sendTemplate($appt['phone'], 'cancelled', Sms::apptVars($appt));
         BookingService::notifyWaitlistOnCancel($date);
-        flash('ok', 'نوبت لغو و لیست انتظار مطلع شد.');
+        flash('ok', 'نوبت لغو شد.');
         admin_appts_redirect($returnView, $returnView === 'day' ? $date : $returnDay, $returnStatus);
     }
 

@@ -30,9 +30,9 @@ if (is_post()) {
             redirect('book.php?step=waitlist&date=' . urlencode($date));
         }
         if (!empty($joined['duplicate'])) {
-            flash('ok', 'قبلاً برای این روز در لیست انتظار هستید. به‌محض خالی شدن پیامک می‌گیرید.');
+            flash('ok', 'قبلاً برای این روز ثبت شده‌اید. به‌محض خالی شدن، پیامک خودکار می‌گیرید.');
         } else {
-            flash('ok', 'ثبت شد. اگر نوبتی خالی شود پیامک با لینک رزرو برایتان می‌آید.');
+            flash('ok', 'ثبت شد. به‌محض خالی شدن نوبت، پیامک خودکار با لینک رزرو برایتان می‌آید.');
         }
         redirect('account.php');
     }
@@ -320,7 +320,7 @@ if ($selectedService) {
       </label>
       <button class="btn btn-block" type="submit">ثبت و خبرم کن</button>
     </form>
-    <div class="note-box">نوبت به‌صورت خودکار برایتان رزرو نمی‌شود؛ بعد از پیامک باید خودتان سریع در سایت نوبت بگیرید.</div>
+    <div class="note-box">نیازی به پیگیری دستی نیست؛ به‌محض آزاد شدن نوبت، سامانه خودش پیامک می‌فرستد.</div>
     <div class="wizard-foot">
       <a class="btn btn-ghost btn-nav btn-nav--back" href="<?= e(base_url('book.php')) ?>">
         <svg class="btn-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>

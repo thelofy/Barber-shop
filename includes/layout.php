@@ -82,7 +82,6 @@ function render_admin_header(string $title): void
         ['href' => 'admin/hours.php', 'file' => 'hours.php', 'label' => 'ساعات', 'hint' => 'ساعات کاری'],
         ['href' => 'admin/services.php', 'file' => 'services.php', 'label' => 'خدمات', 'hint' => 'لیست خدمات'],
         ['href' => 'admin/customers.php', 'file' => 'customers.php', 'label' => 'مشتریان', 'hint' => 'پرونده‌ها'],
-        ['href' => 'admin/waitlist.php', 'file' => 'waitlist.php', 'label' => 'انتظار', 'hint' => 'لیست انتظار'],
         ['href' => 'admin/stats.php', 'file' => 'stats.php', 'label' => 'آمار', 'hint' => 'خلاصه عملکرد'],
         ['href' => 'admin/settings.php', 'file' => 'settings.php', 'label' => 'تنظیمات', 'hint' => 'سالن و پیامک'],
     ];
