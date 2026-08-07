@@ -193,13 +193,13 @@ if ($selectedService) {
         <?php endforeach; ?>
       </div>
       <div class="wizard-foot slot-foot">
-        <a class="btn btn-ghost" href="<?= e(base_url('book.php')) ?>">
-          <svg class="btn-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          بازگشت
-        </a>
-        <a class="btn is-disabled" id="slot-continue" href="#" aria-disabled="true">
-          ادامه
+        <a class="btn btn-ghost btn-nav btn-nav--back" href="<?= e(base_url('book.php')) ?>">
           <svg class="btn-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>بازگشت</span>
+        </a>
+        <a class="btn btn-nav btn-nav--next is-disabled" id="slot-continue" href="#" aria-disabled="true">
+          <span>ادامه</span>
+          <svg class="btn-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
       </div>
     <?php endif; ?>
@@ -225,7 +225,10 @@ if ($selectedService) {
       <?php endforeach; ?>
     </form>
     <div class="wizard-foot">
-      <a class="btn btn-ghost" href="<?= e(base_url('book.php?step=time&date=' . urlencode($selectedDate))) ?>">بازگشت</a>
+      <a class="btn btn-ghost btn-nav btn-nav--back" href="<?= e(base_url('book.php?step=time&date=' . urlencode($selectedDate))) ?>">
+        <svg class="btn-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>بازگشت</span>
+      </a>
     </div>
   </section>
 
@@ -262,7 +265,10 @@ if ($selectedService) {
     </form>
     <div class="note-box">بعد از ثبت، نوبت در انتظار تایید آرایشگر می‌ماند و نتیجه با پیامک اعلام می‌شود.</div>
     <div class="wizard-foot">
-      <a class="btn btn-ghost" href="<?= e(base_url('book.php?step=service&date=' . urlencode($selectedDate) . '&time=' . urlencode($selectedTime))) ?>">بازگشت</a>
+      <a class="btn btn-ghost btn-nav btn-nav--back" href="<?= e(base_url('book.php?step=service&date=' . urlencode($selectedDate) . '&time=' . urlencode($selectedTime))) ?>">
+        <svg class="btn-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>بازگشت</span>
+      </a>
     </div>
   </section>
 
@@ -290,7 +296,10 @@ if ($selectedService) {
       <button class="btn btn-block" type="submit">ثبت در لیست انتظار</button>
     </form>
     <div class="wizard-foot">
-      <a class="btn btn-ghost" href="<?= e(base_url('book.php')) ?>">بازگشت</a>
+      <a class="btn btn-ghost btn-nav btn-nav--back" href="<?= e(base_url('book.php')) ?>">
+        <svg class="btn-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>بازگشت</span>
+      </a>
     </div>
   </section>
 <?php else: ?>

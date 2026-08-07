@@ -795,14 +795,34 @@ body.home .site-header--home .nav a.is-active {
 .wizard-foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.55rem;
+  gap: 0.65rem;
   align-items: center;
   justify-content: center;
   margin-top: 1rem;
   padding-top: 0.85rem;
   border-top: 0.5px solid rgba(180, 168, 154, 0.35);
 }
-.slot-foot { justify-content: space-between; }
+.slot-foot {
+  justify-content: stretch;
+  flex-wrap: nowrap;
+}
+.slot-foot .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+}
+
+/* RTL-aware nav CTAs: back chevron on start, next on end */
+.btn-nav {
+  gap: 0.35rem;
+}
+.btn-nav .btn-icon {
+  flex-shrink: 0;
+  display: block;
+}
+.btn-nav span {
+  line-height: 1.2;
+}
 
 /* Date droplets */
 .date-grid {
