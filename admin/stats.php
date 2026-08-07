@@ -35,11 +35,20 @@ $todayByStatus = $fetchAll(
     "SELECT status, COUNT(*) AS cnt FROM appointments WHERE appt_date = ? GROUP BY status",
     [$today]
 );
-$todayMap = [];
+$todayMap = [
+    'pending' => 0,
+    'confirmed' => 0,
+    'done' => 0,
+    'cancelled' => 0,
+    'rejected' => 0,
+    'no_show' => 0,
+];
 foreach ($todayByStatus as $r) {
-    $todayMap[$r['status']] = (int) $r['cnt'];
+    if (isset($todayMap[$r['status']])) {
+        $todayMap[$r['status']] = (int) $r['cnt'];
+    }
 }
-$todayActive = ($todayMap['pending'] ?? 0) + ($todayMap['confirmed'] ?? 0) + ($todayMap['done'] ?? 0);
+$todayActive = $todayMap['pending'] + $todayMap['confirmed'] + $todayMap['done'];
 $todayMinutes = $countBetween(
     "SELECT COALESCE(SUM(duration_minutes),0) FROM appointments
      WHERE appt_date = ? AND status IN ('pending','confirmed','done')",
@@ -221,7 +230,7 @@ $upcoming = $countBetween(
      WHERE appt_date > ? AND status IN ('pending','confirmed')",
     [$today]
 );
-$upcomingToday = ($todayMap['pending'] ?? 0) + ($todayMap['confirmed'] ?? 0);
+$upcomingToday = $todayMap['pending'] + $todayMap['confirmed'];
 
 $pct = static function (int $n, int $max): int {
     return (int) round(100 * $n / max(1, $max));
@@ -257,8 +266,8 @@ render_admin_header('آمار');
   <div class="stats-grid">
     <div class="stat"><strong><?= e(persian_digits((string) $todayActive)) ?></strong><span>نوبت فعال امروز</span></div>
     <div class="stat"><strong><?= e(persian_digits((string) $upcomingToday)) ?></strong><span>باقی‌مانده امروز</span></div>
-    <div class="stat"><strong><?= e(persian_digits((string) $todayMap['done'] ?? '0')) ?></strong><span>انجام‌شده امروز</span></div>
-    <div class="stat"><strong><?= e(persian_digits((string) $todayFree)) ?>/<?= e(persian_digits((string) max(1, $todayTotalSlots))) ?></strong><span>اسلات خالی</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $todayMap['done'])) ?></strong><span>انجام‌شده امروز</span></div>
+    <div class="stat"><strong><?= e(persian_digits((string) $todayFree)) ?>/<?= e(persian_digits((string) $todayTotalSlots)) ?></strong><span>اسلات خالی</span></div>
     <div class="stat"><strong><?= e(persian_digits((string) $waitWaiting)) ?></strong><span>منتظر جای خالی</span></div>
     <div class="stat"><strong><?= e(persian_digits((string) $todayMinutes)) ?></strong><span>دقیقه رزرو امروز</span></div>
     <div class="stat"><strong><?= e(persian_digits((string) $pendingResched)) ?></strong><span>درخواست جابه‌جایی</span></div>
