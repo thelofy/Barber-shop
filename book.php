@@ -72,8 +72,8 @@ if (is_post()) {
         'date' => Jalali::formatFromGregorianDate($date),
         'time' => time_hm($time),
     ]);
-    set_customer_verified_session($phone, $result['code']);
-    flash('ok', 'نوبت شما ثبت شد و در حال بررسی است. نتیجه از طریق پیامک اطلاع داده می‌شود. کد پیگیری: ' . $result['code']);
+    set_customer_phone_session($phone);
+    flash('ok', 'نوبت شما ثبت شد و در حال بررسی است. نتیجه از طریق پیامک اطلاع داده می‌شود.');
     redirect('account.php?code=' . urlencode($result['code']));
 }
 

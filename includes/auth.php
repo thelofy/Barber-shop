@@ -37,57 +37,19 @@ function customer_phone_session(): ?string
 
 function customer_logged_in(): bool
 {
-    return !empty($_SESSION['customer_phone']) && !empty($_SESSION['customer_verified']);
-}
-
-/**
- * ورود مشتری با موبایل + کد پیگیری نوبت
- * @return array{customer: array, appointment: array}|null
- */
-function verify_customer_login(string $phone, string $code): ?array
-{
-    $phone = normalize_phone($phone);
-    $code = strtoupper(trim($code));
-    $code = preg_replace('/[^A-Z0-9]/', '', $code) ?? '';
-    if (!$phone || strlen($code) < 4) {
-        return null;
-    }
-    $stmt = db()->prepare(
-        'SELECT a.*, c.id AS customer_id, c.name AS customer_name, c.phone
-         FROM appointments a
-         JOIN customers c ON c.id = a.customer_id
-         WHERE c.phone = ? AND UPPER(a.code) = ?
-         LIMIT 1'
-    );
-    $stmt->execute([$phone, $code]);
-    $row = $stmt->fetch();
-    if (!$row) {
-        return null;
-    }
-    return [
-        'customer' => [
-            'id' => (int) $row['customer_id'],
-            'name' => $row['customer_name'],
-            'phone' => $row['phone'],
-        ],
-        'appointment' => $row,
-    ];
+    return !empty($_SESSION['customer_phone']);
 }
 
 function set_customer_phone_session(string $phone): void
 {
-    // فقط برای پیش‌پر کردن فرم رزرو — ورود به حساب نیست
     $_SESSION['customer_phone'] = $phone;
     unset($_SESSION['customer_verified'], $_SESSION['customer_login_code']);
 }
 
 function set_customer_verified_session(string $phone, ?string $code = null): void
 {
-    $_SESSION['customer_phone'] = $phone;
-    $_SESSION['customer_verified'] = 1;
-    if ($code !== null && $code !== '') {
-        $_SESSION['customer_login_code'] = strtoupper($code);
-    }
+    // سازگاری با فراخوانی‌های قبلی — ورود همان موبایل است
+    set_customer_phone_session($phone);
 }
 
 function clear_customer_session(): void

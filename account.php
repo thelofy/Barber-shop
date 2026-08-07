@@ -13,37 +13,24 @@ if (is_post()) {
 
     if ($action === 'login') {
         $phone = normalize_phone($_POST['phone'] ?? '');
-        $code = strtoupper(trim((string) ($_POST['code'] ?? '')));
-        $code = preg_replace('/[^A-Z0-9]/', '', $code) ?? '';
         if (!$phone) {
             flash('error', 'شماره موبایل معتبر نیست.');
             redirect('account.php');
         }
-        if (strlen($code) < 4) {
-            flash('error', 'کد پیگیری نوبت را وارد کنید.');
-            redirect('account.php');
-        }
-        $verified = verify_customer_login($phone, $code);
-        if (!$verified) {
-            flash('error', 'موبایل و کد پیگیری با هم مطابقت ندارند. پیامک تایید یا ثبت نوبت را دوباره چک کنید.');
-            redirect('account.php');
-        }
-        set_customer_verified_session($phone, $code);
-        flash('ok', 'ورود موفق بود. نوبت‌های شما آماده مدیریت است.');
-        redirect('account.php?code=' . urlencode($code));
-    }
-
-    if (!customer_logged_in()) {
-        flash('error', 'برای مدیریت نوبت، با موبایل و کد پیگیری وارد شوید.');
+        set_customer_phone_session($phone);
         redirect('account.php');
     }
 
     $phone = customer_phone_session();
+    if (!$phone) {
+        flash('error', 'اول با موبایل وارد شوید.');
+        redirect('account.php');
+    }
+
     $cust = db()->prepare('SELECT * FROM customers WHERE phone = ?');
     $cust->execute([$phone]);
     $customer = $cust->fetch();
     if (!$customer) {
-        clear_customer_session();
         flash('error', 'مشتری یافت نشد.');
         redirect('account.php');
     }
@@ -108,15 +95,12 @@ if (is_post()) {
     }
 }
 
-$loggedIn = customer_logged_in();
-$phone = $loggedIn ? customer_phone_session() : null;
+$phone = customer_phone_session();
 $appointments = [];
 $customer = null;
-$highlight = strtoupper(trim((string) ($_GET['code'] ?? '')));
-$prefillCode = $highlight;
-$prefillPhone = '';
+$highlight = $_GET['code'] ?? '';
 
-if ($loggedIn && $phone) {
+if ($phone) {
     $cust = db()->prepare('SELECT * FROM customers WHERE phone = ?');
     $cust->execute([$phone]);
     $customer = $cust->fetch();
@@ -130,11 +114,6 @@ if ($loggedIn && $phone) {
         );
         $stmt->execute([$customer['id']]);
         $appointments = $stmt->fetchAll();
-    }
-} else {
-    // پیش‌پر کردن فرم ورود از query
-    if ($highlight !== '') {
-        $prefillCode = preg_replace('/[^A-Z0-9]/', '', $highlight) ?? '';
     }
 }
 
@@ -152,13 +131,13 @@ if ($customer) {
         $pendingResched[(int) $row['appt_id']] = $row;
     }
 }
-render_header('نوبت‌های من', ['nav' => 'account', 'show_logout' => $loggedIn]);
+render_header('نوبت‌های من', ['nav' => 'account', 'show_logout' => (bool) $phone]);
 ?>
 <header class="page-head">
   <span class="page-kicker">حساب مشتری</span>
   <h1 class="page-title">نوبت‌های من</h1>
-  <?php if (!$loggedIn): ?>
-    <p class="section-lead">برای دیدن و مدیریت نوبت‌ها، موبایل و کد پیگیری همان نوبت را وارد کنید.</p>
+  <?php if (!$phone): ?>
+    <p class="section-lead">با همان شماره موبایلی که رزرو کردید وارد شوید.</p>
   <?php else: ?>
     <p class="account-phone">
       <span class="account-phone__label">وارد شده با</span>
@@ -167,19 +146,15 @@ render_header('نوبت‌های من', ['nav' => 'account', 'show_logout' => $l
   <?php endif; ?>
 </header>
 
-<?php if (!$loggedIn): ?>
+<?php if (!$phone): ?>
   <div class="auth-card">
     <form method="post" class="form-grid">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="login">
       <label>موبایل
-        <input type="tel" name="phone" required pattern="09[0-9]{9}" placeholder="0912xxxxxxx" value="<?= e($prefillPhone) ?>" autocomplete="tel" autofocus>
+        <input type="tel" name="phone" required pattern="09[0-9]{9}" placeholder="0912xxxxxxx" autofocus>
       </label>
-      <label>کد پیگیری نوبت
-        <input type="text" name="code" required minlength="4" maxlength="12" placeholder="مثلاً NQP722SV" value="<?= e($prefillCode) ?>" autocomplete="one-time-code" style="text-transform:uppercase;letter-spacing:0.06em" dir="ltr">
-      </label>
-      <p class="muted" style="margin:0;font-size:0.82rem">کد را در پیامک تایید یا صفحه ثبت نوبت می‌بینید.</p>
-      <button class="btn btn-block" type="submit">ورود و مشاهده نوبت‌ها</button>
+      <button class="btn btn-block" type="submit">ورود</button>
     </form>
   </div>
 <?php else: ?>
@@ -190,7 +165,7 @@ render_header('نوبت‌های من', ['nav' => 'account', 'show_logout' => $l
     </div>
   <?php else: ?>
     <?php foreach ($appointments as $a): ?>
-      <article class="appt-card<?= $highlight && strtoupper($highlight) === strtoupper($a['code']) ? ' is-highlight' : '' ?>">
+      <article class="appt-card<?= $highlight && $highlight === $a['code'] ? ' is-highlight' : '' ?>">
         <div class="appt-card__top">
           <strong><?= e($a['service_name']) ?></strong>
           <span class="badge badge-<?= e($a['status']) ?>"><?= e(status_label($a['status'])) ?></span>
