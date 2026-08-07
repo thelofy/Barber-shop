@@ -12,8 +12,8 @@ render_header('', ['body_class' => 'home', 'hide_footer' => true]);
       class="hero-bg__img"
       src="<?= e(base_url('assets/img/hero-barber.jpg')) ?>"
       alt=""
-      width="1920"
-      height="1280"
+      width="1100"
+      height="733"
       decoding="async"
       fetchpriority="high"
     >
