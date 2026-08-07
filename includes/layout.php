@@ -23,16 +23,18 @@ function render_header(string $title, array $opts = []): void
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=lg-home1')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=lg-home2')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
   <?php if (!$isHome): ?><div class="noise" aria-hidden="true"></div><?php endif; ?>
   <header class="<?= e($headerClass) ?>">
     <a class="brand" href="<?= e(base_url('index.php')) ?>">ARON</a>
+    <?php if (!$isHome): ?>
     <nav class="nav">
       <a class="<?= $nav === 'book' ? 'is-active' : '' ?>" href="<?= e(base_url('book.php')) ?>">رزرو نوبت</a>
       <a class="<?= $nav === 'account' ? 'is-active' : '' ?>" href="<?= e(base_url('account.php')) ?>">نوبت‌های من</a>
     </nav>
+    <?php endif; ?>
   </header>
   <main class="<?= e($mainClass) ?>">
 <?php if ($flash): ?>
@@ -59,7 +61,7 @@ function render_footer(): void
   <script>
     window.ARON_BOOK_BASE = <?= json_encode(rtrim(base_url('book.php'), '/'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
   </script>
-  <script src="<?= e(base_url('assets/js/app.js?v=lg-home1')) ?>"></script>
+  <script src="<?= e(base_url('assets/js/app.js?v=lg-home2')) ?>"></script>
 </body>
 </html>
 <?php
