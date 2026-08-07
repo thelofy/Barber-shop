@@ -1,8 +1,28 @@
 RewriteEngine On
-# جلوگیری از لیست دایرکتوری
 Options -Indexes
 
-# محافظت از storage حساس (به‌جز uploads عمومی در صورت نیاز)
 <IfModule mod_authz_core.c>
   Require all granted
+</IfModule>
+
+# فشرده‌سازی
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml
+</IfModule>
+
+# کش فایل‌های ثابت
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 7 days"
+  ExpiresByType application/javascript "access plus 7 days"
+  ExpiresByType font/woff2 "access plus 30 days"
+  ExpiresByType image/jpeg "access plus 14 days"
+  ExpiresByType image/png "access plus 14 days"
+  ExpiresByType image/webp "access plus 14 days"
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(css|js|woff2|jpg|jpeg|png|webp|gif|svg)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
 </IfModule>

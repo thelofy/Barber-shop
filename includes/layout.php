@@ -21,11 +21,13 @@ function render_header(string $title, array $opts = []): void
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title><?= e($pageTitle) ?></title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=timepick1')) ?>">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=stats3')) ?>">
+  <link rel="preload" href="<?= e(base_url('assets/css/style.css?v=fast1')) ?>" as="style">
+  <link rel="preload" href="<?= e(base_url('assets/fonts/estedad-arabic-400-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
+  <?php if ($isHome): ?>
+  <link rel="preload" href="<?= e(base_url('assets/img/hero-barber.jpg')) ?>" as="image">
+  <?php endif; ?>
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=fast1')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=fast1')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
   <?php if (!$isHome): ?><div class="noise" aria-hidden="true"></div><?php endif; ?>
@@ -66,8 +68,12 @@ function render_footer(): void
   <script>
     window.ARON_BOOK_BASE = <?= json_encode(rtrim(base_url('book.php'), '/'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
   </script>
-  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=timepick1')) ?>"></script>
-  <script src="<?= e(base_url('assets/js/app.js?v=reschedslots1')) ?>"></script>
+  <?php if (empty($GLOBALS['aron_hide_footer'])): ?>
+  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=fast1')) ?>" defer></script>
+  <script src="<?= e(base_url('assets/js/app.js?v=fast1')) ?>" defer></script>
+  <?php else: ?>
+  <script src="<?= e(base_url('assets/js/app.js?v=fast1')) ?>" defer></script>
+  <?php endif; ?>
 </body>
 </html>
 <?php
@@ -93,11 +99,8 @@ function render_admin_header(string $title): void
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title><?= e($title) ?> · ادمین Aron</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=timepick1')) ?>">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=stats3')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=fast1')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=fast1')) ?>">
 </head>
 <body class="admin-body">
   <div class="noise" aria-hidden="true"></div>
@@ -145,8 +148,8 @@ function render_admin_footer(): void
 {
     ?>
   </main>
-  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=timepick1')) ?>"></script>
-  <script src="<?= e(base_url('assets/js/app.js?v=reschedslots1')) ?>"></script>
+  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=fast1')) ?>" defer></script>
+  <script src="<?= e(base_url('assets/js/app.js?v=fast1')) ?>" defer></script>
 </body>
 </html>
 <?php
