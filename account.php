@@ -1,0 +1,182 @@
+<?php
+require __DIR__ . '/includes/bootstrap.php';
+
+if (isset($_GET['logout'])) {
+    clear_customer_session();
+    flash('ok', 'خارج شدید.');
+    redirect('account.php');
+}
+
+if (is_post()) {
+    verify_csrf();
+    $action = $_POST['action'] ?? 'login';
+
+    if ($action === 'login') {
+        $phone = normalize_phone($_POST['phone'] ?? '');
+        if (!$phone) {
+            flash('error', 'شماره موبایل معتبر نیست.');
+            redirect('account.php');
+        }
+        set_customer_phone_session($phone);
+        redirect('account.php');
+    }
+
+    $phone = customer_phone_session();
+    if (!$phone) {
+        flash('error', 'اول با موبایل وارد شوید.');
+        redirect('account.php');
+    }
+
+    $cust = db()->prepare('SELECT * FROM customers WHERE phone = ?');
+    $cust->execute([$phone]);
+    $customer = $cust->fetch();
+    if (!$customer) {
+        flash('error', 'مشتری یافت نشد.');
+        redirect('account.php');
+    }
+
+    if ($action === 'cancel') {
+        $id = (int) ($_POST['id'] ?? 0);
+        $stmt = db()->prepare('SELECT * FROM appointments WHERE id = ? AND customer_id = ?');
+        $stmt->execute([$id, $customer['id']]);
+        $appt = $stmt->fetch();
+        if (!$appt || !BookingService::canCustomerCancel($appt)) {
+            flash('error', 'امکان لغو این نوبت نیست. با سالن تماس بگیرید.');
+            redirect('account.php');
+        }
+        $date = $appt['appt_date'];
+        db()->prepare("UPDATE appointments SET status = 'cancelled' WHERE id = ?")->execute([$id]);
+        BookingService::notifyWaitlistOnCancel($date);
+        flash('ok', 'نوبت لغو شد.');
+        redirect('account.php');
+    }
+
+    if ($action === 'reschedule') {
+        $id = (int) ($_POST['id'] ?? 0);
+        $newDate = $_POST['new_date'] ?? '';
+        $newTime = $_POST['new_time'] ?? '';
+        if (strlen($newTime) === 5) {
+            $newTime .= ':00';
+        }
+        $stmt = db()->prepare('SELECT * FROM appointments WHERE id = ? AND customer_id = ?');
+        $stmt->execute([$id, $customer['id']]);
+        $appt = $stmt->fetch();
+        if (!$appt || !BookingService::canCustomerCancel($appt)) {
+            flash('error', 'امکان جابه‌جایی این نوبت نیست.');
+            redirect('account.php');
+        }
+        // فقط یک درخواست باز
+        $chk = db()->prepare("SELECT id FROM reschedule_requests WHERE appointment_id = ? AND status = 'pending'");
+        $chk->execute([$id]);
+        if ($chk->fetch()) {
+            flash('error', 'یک درخواست جابه‌جایی در انتظار تایید دارید.');
+            redirect('account.php');
+        }
+        $ins = db()->prepare(
+            'INSERT INTO reschedule_requests (appointment_id, new_date, new_start_time) VALUES (?, ?, ?)'
+        );
+        $ins->execute([$id, $newDate, $newTime]);
+        flash('ok', 'درخواست جابه‌جایی ثبت شد و منتظر تایید آرایشگر است.');
+        redirect('account.php');
+    }
+}
+
+$phone = customer_phone_session();
+$appointments = [];
+$customer = null;
+$highlight = $_GET['code'] ?? '';
+
+if ($phone) {
+    $cust = db()->prepare('SELECT * FROM customers WHERE phone = ?');
+    $cust->execute([$phone]);
+    $customer = $cust->fetch();
+    if ($customer) {
+        $stmt = db()->prepare(
+            'SELECT a.*, s.name AS service_name
+             FROM appointments a
+             JOIN services s ON s.id = a.service_id
+             WHERE a.customer_id = ?
+             ORDER BY a.appt_date DESC, a.start_time DESC'
+        );
+        $stmt->execute([$customer['id']]);
+        $appointments = $stmt->fetchAll();
+    }
+}
+
+$bookable = BookingService::bookableDates();
+render_header('نوبت‌های من', ['nav' => 'account']);
+?>
+<header class="page-head">
+  <span class="page-kicker">حساب مشتری</span>
+  <h1 class="page-title">نوبت‌های من</h1>
+  <?php if (!$phone): ?>
+    <p class="section-lead">با همان شماره موبایلی که رزرو کردید وارد شوید.</p>
+  <?php else: ?>
+    <p class="section-lead">شماره <?= e(persian_digits($phone)) ?> · <a href="<?= e(base_url('account.php?logout=1')) ?>" style="color:var(--accent);text-decoration:none">خروج</a></p>
+  <?php endif; ?>
+</header>
+
+<?php if (!$phone): ?>
+  <div class="auth-card">
+    <form method="post" class="form-grid">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="login">
+      <label>موبایل
+        <input type="tel" name="phone" required pattern="09[0-9]{9}" placeholder="0912xxxxxxx" autofocus>
+      </label>
+      <button class="btn btn-block" type="submit">ورود</button>
+    </form>
+  </div>
+<?php else: ?>
+  <?php if (!$customer || !$appointments): ?>
+    <div class="wizard-body">
+      <p class="empty">هنوز نوبتی ثبت نشده.</p>
+      <div style="text-align:center"><a class="btn" href="<?= e(base_url('book.php')) ?>">رزرو نوبت</a></div>
+    </div>
+  <?php else: ?>
+    <?php foreach ($appointments as $a): ?>
+      <article class="appt-card<?= $highlight && $highlight === $a['code'] ? ' is-highlight' : '' ?>">
+        <div class="appt-card__top">
+          <strong><?= e($a['service_name']) ?></strong>
+          <span class="badge badge-<?= e($a['status']) ?>"><?= e(status_label($a['status'])) ?></span>
+        </div>
+        <p><?= e(persian_digits(Jalali::formatFromGregorianDate($a['appt_date']))) ?> — ساعت <?= e(persian_digits(time_hm($a['start_time']))) ?></p>
+        <p class="muted">مدت <?= e(persian_digits((string) $a['duration_minutes'])) ?> دقیقه · کد <?= e($a['code']) ?></p>
+
+        <?php if (BookingService::canCustomerCancel($a)): ?>
+          <div class="actions-row" style="margin-top:0.85rem">
+            <form method="post" onsubmit="return confirm('نوبت لغو شود؟')">
+              <?= csrf_field() ?>
+              <input type="hidden" name="action" value="cancel">
+              <input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
+              <button class="btn btn-sm btn-danger" type="submit">لغو نوبت</button>
+            </form>
+          </div>
+          <details style="margin-top:0.75rem">
+            <summary class="muted" style="cursor:pointer">درخواست جابه‌جایی</summary>
+            <form method="post" class="form-grid" style="margin-top:0.75rem">
+              <?= csrf_field() ?>
+              <input type="hidden" name="action" value="reschedule">
+              <input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
+              <label>روز جدید
+                <select name="new_date" required>
+                  <?php foreach ($bookable as $d): ?>
+                    <option value="<?= e($d['gregorian']) ?>"><?= e($d['label']) ?></option>
+                  <?php endforeach; ?>
+                </select>
+              </label>
+              <label>ساعت جدید
+                <input type="time" name="new_time" required step="3600">
+              </label>
+              <button class="btn btn-sm" type="submit">ارسال درخواست</button>
+            </form>
+          </details>
+        <?php elseif (in_array($a['status'], ['pending', 'confirmed'], true)): ?>
+          <p class="muted" style="margin-top:0.55rem">کمتر از <?= e(persian_digits((string) setting_int('cancel_hours_before', 4))) ?> ساعت مانده — برای تغییر با سالن تماس بگیرید.</p>
+        <?php endif; ?>
+      </article>
+    <?php endforeach; ?>
+  <?php endif; ?>
+<?php endif; ?>
+
+<?php render_footer(); ?>

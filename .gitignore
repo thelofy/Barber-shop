@@ -1,0 +1,22 @@
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Local DB & uploads
+storage/*.sqlite
+storage/*.sqlite-*
+storage/uploads/*
+!storage/uploads/.gitkeep
+!storage/uploads/.htaccess
+!storage/uploads/.gitignore
+
+# Local secrets override
+config/config.local.php
+.env
+.env.*
+
+# Local screenshots
+assets/Screenshot*
