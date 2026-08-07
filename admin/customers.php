@@ -10,7 +10,7 @@ if ($q !== '') {
     $like = '%' . $q . '%';
     $stmt->execute([$like, $like]);
 } else {
-    $stmt = db()->query('SELECT * FROM customers ORDER BY is_vip DESC, updated_at DESC LIMIT 100');
+    $stmt = db()->query('SELECT * FROM customers ORDER BY updated_at DESC LIMIT 100');
 }
 $rows = $stmt->fetchAll();
 
@@ -29,14 +29,13 @@ render_admin_header('مشتریان');
   <div class="table-wrap panel">
     <table>
       <thead>
-        <tr><th>نام</th><th>موبایل</th><th>VIP</th><th></th></tr>
+        <tr><th>نام</th><th>موبایل</th><th></th></tr>
       </thead>
       <tbody>
         <?php foreach ($rows as $c): ?>
           <tr>
             <td><?= e($c['name']) ?></td>
             <td><?= e($c['phone']) ?></td>
-            <td><?= $c['is_vip'] ? '★' : '—' ?></td>
             <td><a class="btn btn-sm btn-ghost" href="<?= e(base_url('admin/customer.php?id=' . (int) $c['id'])) ?>">پرونده</a></td>
           </tr>
         <?php endforeach; ?>

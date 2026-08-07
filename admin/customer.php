@@ -23,9 +23,8 @@ if (is_post()) {
     if ($action === 'profile') {
         $name = trim($_POST['name'] ?? '');
         $notes = trim($_POST['notes'] ?? '');
-        $vip = !empty($_POST['is_vip']) ? 1 : 0;
-        db()->prepare('UPDATE customers SET name = ?, notes = ?, is_vip = ? WHERE id = ?')
-            ->execute([$name, $notes, $vip, $id]);
+        db()->prepare('UPDATE customers SET name = ?, notes = ? WHERE id = ?')
+            ->execute([$name, $notes, $id]);
         flash('ok', 'پروفایل ذخیره شد.');
         redirect('admin/customer.php?id=' . $id);
     }
@@ -109,9 +108,6 @@ render_admin_header('پرونده ' . $customer['name']);
     <input type="hidden" name="action" value="profile">
     <label>نام<input type="text" name="name" value="<?= e($customer['name']) ?>" required></label>
     <p class="muted">موبایل: <?= e($customer['phone']) ?></p>
-    <label style="flex-direction:row;display:flex;align-items:center;gap:0.5rem">
-      <input type="checkbox" name="is_vip" value="1" <?= $customer['is_vip'] ? 'checked' : '' ?>> VIP / مشتری ثابت
-    </label>
     <label>یادداشت آرایشگر
       <textarea name="notes" rows="4"><?= e($customer['notes'] ?? '') ?></textarea>
     </label>

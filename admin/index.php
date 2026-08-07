@@ -173,7 +173,6 @@ if (is_post()) {
         $serviceId = (int) ($_POST['service'] ?? 0);
         $time = $_POST['time'] ?? '';
         $date = $_POST['date'] ?? '';
-        $vip = !empty($_POST['is_vip']);
         if (strlen($time) === 5) {
             $time .= ':00';
         }
@@ -194,9 +193,6 @@ if (is_post()) {
             admin_appts_redirect('day', $date, $statusFilter);
         }
         $cid = BookingService::findOrCreateCustomer($phone, $name);
-        if ($vip) {
-            db()->prepare('UPDATE customers SET is_vip = 1 WHERE id = ?')->execute([$cid]);
-        }
         $result = BookingService::createAppointment($cid, $serviceId, $date, $time);
         if (!$result['ok']) {
             flash('error', $result['error']);
@@ -212,19 +208,19 @@ if (is_post()) {
     }
 }
 
-$baseSelect = 'SELECT a.*, c.name AS customer_name, c.phone, c.is_vip, c.id AS customer_id, s.name AS service_name
+$baseSelect = 'SELECT a.*, c.name AS customer_name, c.phone, c.id AS customer_id, s.name AS service_name
      FROM appointments a
      JOIN customers c ON c.id = a.customer_id
      JOIN services s ON s.id = a.service_id';
 
 if ($view === 'all') {
-    $sql = $baseSelect;
-    $params = [];
+    $sql = $baseSelect . ' WHERE a.appt_date >= ?';
+    $params = [$today];
     if ($statusFilter !== '') {
-        $sql .= ' WHERE a.status = ?';
+        $sql .= ' AND a.status = ?';
         $params[] = $statusFilter;
     }
-    $sql .= ' ORDER BY a.appt_date DESC, a.start_time DESC LIMIT 300';
+    $sql .= ' ORDER BY a.appt_date ASC, a.start_time ASC LIMIT 300';
     $stmt = db()->prepare($sql);
     $stmt->execute($params);
     $rows = $stmt->fetchAll();
@@ -358,11 +354,6 @@ $manualDate = $view === 'day' ? $day : $today;
         <span>موبایل</span>
         <input type="tel" name="phone" required pattern="09[0-9]{9}" placeholder="0912xxxxxxx" autocomplete="tel">
       </label>
-      <label class="hours-switch" style="justify-content:flex-start">
-        <input type="checkbox" name="is_vip" value="1">
-        <span class="hours-switch__ui" aria-hidden="true"></span>
-        <span class="hours-switch__text">مشتری VIP / ثابت</span>
-      </label>
       <button class="btn btn-block is-disabled" type="submit" data-manual-submit disabled>ثبت و تایید نوبت</button>
     </form>
   </section>
@@ -435,7 +426,7 @@ $renderApptCard = static function (array $a) use ($returnFields, $view): void {
       </div>
       <p class="appt-item__customer">
         <a href="<?= e(base_url('admin/customer.php?id=' . (int) $a['customer_id'])) ?>">
-          <?= e($a['customer_name']) ?><?= !empty($a['is_vip']) ? ' ★' : '' ?>
+          <?= e($a['customer_name']) ?>
         </a>
         <span dir="ltr"><?= e($a['phone']) ?></span>
       </p>
