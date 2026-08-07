@@ -119,7 +119,7 @@ if ($phone) {
 }
 
 $bookable = BookingService::bookableDates();
-render_header('نوبت‌های من', ['nav' => 'account']);
+render_header('نوبت‌های من', ['nav' => 'account', 'show_logout' => (bool) $phone]);
 ?>
 <header class="page-head">
   <span class="page-kicker">حساب مشتری</span>
@@ -127,7 +127,10 @@ render_header('نوبت‌های من', ['nav' => 'account']);
   <?php if (!$phone): ?>
     <p class="section-lead">با همان شماره موبایلی که رزرو کردید وارد شوید.</p>
   <?php else: ?>
-    <p class="section-lead">شماره <?= e(persian_digits($phone)) ?> · <a href="<?= e(base_url('account.php?logout=1')) ?>" style="color:var(--accent);text-decoration:none">خروج</a></p>
+    <p class="account-phone">
+      <span class="account-phone__label">وارد شده با</span>
+      <span class="account-phone__num" dir="ltr"><?= e(persian_digits($phone)) ?></span>
+    </p>
   <?php endif; ?>
 </header>
 

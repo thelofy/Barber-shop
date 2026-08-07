@@ -7,6 +7,7 @@ function render_header(string $title, array $opts = []): void
     $bodyClass = $opts['body_class'] ?? '';
     $nav = $opts['nav'] ?? '';
     $isHome = str_contains($bodyClass, 'home');
+    $showLogout = !empty($opts['show_logout']);
     $GLOBALS['aron_hide_footer'] = !empty($opts['hide_footer']);
     $flash = take_flash();
     $headerClass = $isHome ? 'site-header site-header--home' : 'site-header';
@@ -23,8 +24,8 @@ function render_header(string $title, array $opts = []): void
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=resched1')) ?>">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=resched1')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=logout1')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=logout1')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
   <?php if (!$isHome): ?><div class="noise" aria-hidden="true"></div><?php endif; ?>
@@ -34,6 +35,9 @@ function render_header(string $title, array $opts = []): void
     <nav class="nav">
       <a class="<?= $nav === 'book' ? 'is-active' : '' ?>" href="<?= e(base_url('book.php')) ?>">رزرو نوبت</a>
       <a class="<?= $nav === 'account' ? 'is-active' : '' ?>" href="<?= e(base_url('account.php')) ?>">نوبت‌های من</a>
+      <?php if ($showLogout): ?>
+      <a class="nav-logout" href="<?= e(base_url('account.php?logout=1')) ?>">خروج</a>
+      <?php endif; ?>
     </nav>
     <?php endif; ?>
   </header>
@@ -62,7 +66,7 @@ function render_footer(): void
   <script>
     window.ARON_BOOK_BASE = <?= json_encode(rtrim(base_url('book.php'), '/'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
   </script>
-  <script src="<?= e(base_url('assets/js/app.js?v=resched1')) ?>"></script>
+  <script src="<?= e(base_url('assets/js/app.js?v=logout1')) ?>"></script>
 </body>
 </html>
 <?php
