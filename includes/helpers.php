@@ -130,6 +130,55 @@ function persian_digits(string $s): string
     return strtr($s, ['0'=>'۰','1'=>'۱','2'=>'۲','3'=>'۳','4'=>'۴','5'=>'۵','6'=>'۶','7'=>'۷','8'=>'۸','9'=>'۹']);
 }
 
+function latin_digits(string $s): string
+{
+    return strtr($s, ['۰'=>'0','۱'=>'1','۲'=>'2','۳'=>'3','۴'=>'4','۵'=>'5','۶'=>'6','۷'=>'7','۸'=>'8','۹'=>'9']);
+}
+
+/**
+ * انتخابگر تاریخ شمسی — مقدار ارسالی فرم همیشه میلادی Y-m-d است
+ */
+function input_jalali_date(string $name, ?string $gregorianYmd = '', array $opts = []): string
+{
+    $required = !empty($opts['required']);
+    $id = $opts['id'] ?? ('jd_' . preg_replace('/[^a-zA-Z0-9_]/', '_', $name));
+    $value = $gregorianYmd && preg_match('/^\d{4}-\d{2}-\d{2}$/', $gregorianYmd) ? $gregorianYmd : '';
+    $label = $value !== '' ? persian_digits(Jalali::formatFromGregorianDate($value, true)) : 'انتخاب تاریخ شمسی';
+    $req = $required ? ' required' : '';
+    return '<div class="fa-date" data-fa-date>'
+        . '<input type="hidden" name="' . e($name) . '" id="' . e($id) . '" value="' . e($value) . '"' . $req . ' data-fa-date-value>'
+        . '<button type="button" class="fa-date__btn" data-fa-date-btn aria-haspopup="dialog">'
+        . '<span data-fa-date-label>' . e($label) . '</span>'
+        . '</button>'
+        . '</div>';
+}
+
+/**
+ * انتخابگر ساعت ایران (۲۴ ساعته) — مقدار ارسالی HH:MM
+ */
+function input_time_fa(string $name, ?string $hm = '', array $opts = []): string
+{
+    $required = !empty($opts['required']);
+    $step = max(5, (int) ($opts['step'] ?? 30));
+    $hm = $hm ? time_hm($hm) : '';
+    $req = $required ? ' required' : '';
+    $html = '<select class="fa-time" name="' . e($name) . '"' . $req . ' data-fa-time>';
+    if (!$required) {
+        $html .= '<option value="">—</option>';
+    } elseif ($hm === '') {
+        $html .= '<option value="" selected disabled>انتخاب ساعت</option>';
+    }
+    for ($m = 0; $m < 24 * 60; $m += $step) {
+        $h = intdiv($m, 60);
+        $min = $m % 60;
+        $val = sprintf('%02d:%02d', $h, $min);
+        $sel = $hm === $val ? ' selected' : '';
+        $html .= '<option value="' . e($val) . '"' . $sel . '>' . e(persian_digits($val)) . '</option>';
+    }
+    $html .= '</select>';
+    return $html;
+}
+
 function status_label(string $status): string
 {
     return match ($status) {

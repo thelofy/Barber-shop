@@ -270,7 +270,7 @@ $returnFields = static function () use ($view, $day, $statusFilter): void {
   <form method="get" class="day-switch__jump">
     <input type="hidden" name="view" value="day">
     <label>رفتن به روز
-      <input type="date" name="day" value="<?= e($day) ?>">
+      <?= input_jalali_date('day', $day, ['required' => true]) ?>
     </label>
     <button class="btn btn-sm" type="submit">برو</button>
     <?php if ($day !== $today): ?>
@@ -403,8 +403,8 @@ $returnFields = static function () use ($view, $day, $statusFilter): void {
             <?php $returnFields(); ?>
             <input type="hidden" name="action" value="move">
             <input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
-            <label>تاریخ جدید<input type="date" name="new_date" value="<?= e($a['appt_date']) ?>" required></label>
-            <label>ساعت جدید<input type="time" name="new_time" value="<?= e(time_hm($a['start_time'])) ?>" required></label>
+            <label>تاریخ جدید<?= input_jalali_date('new_date', $a['appt_date'], ['required' => true]) ?></label>
+            <label>ساعت جدید<?= input_time_fa('new_time', $a['start_time'], ['required' => true, 'step' => 30]) ?></label>
             <label>مدت<input type="number" name="new_duration" value="<?= (int) $a['duration_minutes'] ?>" min="15" step="15"></label>
             <button class="btn btn-sm" type="submit">جابه‌جایی</button>
           </form>
@@ -430,7 +430,7 @@ $returnFields = static function () use ($view, $day, $statusFilter): void {
         <?php endforeach; ?>
       </select>
     </label>
-    <label>ساعت<input type="time" name="time" required step="1800"></label>
+    <label>ساعت<?= input_time_fa('time', '', ['required' => true, 'step' => 30]) ?></label>
     <label style="display:flex;align-items:center;gap:0.5rem;flex-direction:row">
       <input type="checkbox" name="is_vip" value="1"> VIP
     </label>

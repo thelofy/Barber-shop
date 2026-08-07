@@ -94,8 +94,8 @@ render_admin_header('ساعات کاری و بلاک');
         <input type="checkbox" name="closed[<?= $i ?>]" value="1" <?= (int) $h['is_closed'] ? 'checked' : '' ?>> تعطیل
       </label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">
-        <label>از<input type="time" name="start[<?= $i ?>]" value="<?= e(time_hm($h['start_time'])) ?>"></label>
-        <label>تا<input type="time" name="end[<?= $i ?>]" value="<?= e(time_hm($h['end_time'])) ?>"></label>
+        <label>از<?= input_time_fa("start[$i]", $h['start_time'], ['step' => 30]) ?></label>
+        <label>تا<?= input_time_fa("end[$i]", $h['end_time'], ['step' => 30]) ?></label>
       </div>
     </div>
   <?php endforeach; ?>
@@ -107,9 +107,9 @@ render_admin_header('ساعات کاری و بلاک');
   <form method="post" class="form-grid">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="block">
-    <label>تاریخ<input type="date" name="block_date" required></label>
-    <label>از<input type="time" name="block_start" required></label>
-    <label>تا<input type="time" name="block_end" required></label>
+    <label>تاریخ<?= input_jalali_date('block_date', '', ['required' => true]) ?></label>
+    <label>از<?= input_time_fa('block_start', '', ['required' => true, 'step' => 30]) ?></label>
+    <label>تا<?= input_time_fa('block_end', '', ['required' => true, 'step' => 30]) ?></label>
     <label>دلیل<input type="text" name="reason" maxlength="255"></label>
     <button class="btn" type="submit">بلاک کن</button>
   </form>

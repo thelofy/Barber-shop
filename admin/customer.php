@@ -131,7 +131,7 @@ render_admin_header('پرونده ' . $customer['name']);
     <input type="hidden" name="action" value="photo">
     <label>فایل<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>
     <label>توضیح<input type="text" name="caption"></label>
-    <label>تاریخ<input type="date" name="taken_on"></label>
+    <label>تاریخ<?= input_jalali_date('taken_on', '') ?></label>
     <button class="btn btn-sm" type="submit">آپلود</button>
   </form>
   <?php if ($photoRows): ?>
