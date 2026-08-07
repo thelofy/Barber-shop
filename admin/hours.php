@@ -120,7 +120,7 @@ render_admin_header('ساعات کاری و بلاک');
     <h2>بلاک‌های نزدیک</h2>
     <?php foreach ($blocks as $b): ?>
       <div class="actions-row" style="justify-content:space-between;margin-bottom:0.5rem">
-        <span><?= e(Jalali::formatFromGregorianDate($b['block_date'])) ?> · <?= e(time_hm($b['start_time'])) ?>–<?= e(time_hm($b['end_time'])) ?> <?= e($b['reason'] ?? '') ?></span>
+        <span><?= e(persian_digits(Jalali::formatFromGregorianDate($b['block_date']))) ?> · <?= e(persian_digits(time_hm($b['start_time']))) ?>–<?= e(persian_digits(time_hm($b['end_time']))) ?> <?= e($b['reason'] ?? '') ?></span>
         <form method="post">
           <?= csrf_field() ?>
           <input type="hidden" name="action" value="unblock">
