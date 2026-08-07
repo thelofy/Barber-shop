@@ -1552,6 +1552,106 @@ body.is-admin-menu-open { overflow: hidden; }
 }
 .appt-day-heading:first-of-type { margin-top: 0.35rem; }
 
+.appt-day-group {
+  margin: 0 0 1.15rem;
+  padding: 0.85rem;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.42);
+  border: 0.5px solid var(--lg-stroke-soft);
+  box-shadow: var(--lg-shadow);
+}
+.appt-day-group.is-today {
+  border-color: rgba(61, 122, 82, 0.35);
+  background: rgba(61, 122, 82, 0.08);
+}
+.appt-day-group__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.7rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 0.5px solid rgba(180, 168, 154, 0.35);
+}
+.appt-day-group__head h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  letter-spacing: -0.02em;
+}
+.appt-day-group__head p { margin: 0.2rem 0 0; font-size: 0.8rem; }
+.appt-day-group__list {
+  display: grid;
+  gap: 0.55rem;
+}
+.appt-status-group {
+  margin: 0 0 1rem;
+}
+.appt-status-group__head {
+  margin: 0 0 0.55rem;
+}
+.appt-status-group__head h2 {
+  margin: 0;
+  font-size: 0.98rem;
+}
+.appt-status-group__head p {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+}
+.appt-status-group__list {
+  display: grid;
+  gap: 0.55rem;
+}
+.appt-status-group--action .appt-item {
+  border-color: rgba(184, 134, 46, 0.35);
+}
+.appt-item {
+  margin: 0;
+  padding: 0.95rem 1rem;
+}
+.appt-item__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+.appt-item__when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.55rem;
+}
+.appt-item__time {
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.appt-item__service {
+  font-weight: 650;
+  color: var(--text-secondary);
+}
+.appt-item__customer {
+  margin: 0.15rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+  align-items: center;
+}
+.appt-item__customer a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 700;
+}
+.appt-item__meta { margin: 0.15rem 0 0; }
+.appt-item__actions { margin-top: 0.7rem; }
+.appt-item__more {
+  margin-top: 0.7rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.appt-item__more summary { cursor: pointer; }
+
 /* Jalali date + Iran time controls */
 .fa-date {
   position: relative;

@@ -422,32 +422,25 @@ $manualDate = $view === 'day' ? $day : $today;
 <?php if (!$rows): ?>
   <p class="empty"><?= $view === 'all' ? 'نوبتی ثبت نشده.' : 'نوبتی برای این روز نیست.' ?></p>
 <?php else: ?>
-  <?php
-    $lastDate = null;
-    foreach ($rows as $a):
-      if ($view === 'all' && $lastDate !== $a['appt_date']):
-        $lastDate = $a['appt_date'];
-  ?>
-    <h2 class="appt-day-heading"><?= e(persian_digits(Jalali::formatFromGregorianDate($a['appt_date']))) ?><?= $a['appt_date'] === $today ? ' · امروز' : '' ?></h2>
-  <?php endif; ?>
-    <article class="panel">
-      <div class="actions-row" style="justify-content:space-between">
-        <strong>
-          <?= e(persian_digits(time_hm($a['start_time']))) ?> · <?= e($a['service_name']) ?>
-          <?php if ($view === 'all'): ?>
-            <span class="muted" style="font-weight:600"> · <?= e(persian_digits(Jalali::formatFromGregorianDate($a['appt_date'], false))) ?></span>
-          <?php endif; ?>
-        </strong>
+<?php
+$renderApptCard = static function (array $a) use ($returnFields, $view): void {
+    ?>
+    <article class="appt-item panel">
+      <div class="appt-item__top">
+        <div class="appt-item__when">
+          <strong class="appt-item__time"><?= e(persian_digits(time_hm($a['start_time']))) ?></strong>
+          <span class="appt-item__service"><?= e($a['service_name']) ?></span>
+        </div>
         <span class="badge badge-<?= e($a['status']) ?>"><?= e(status_label($a['status'])) ?></span>
       </div>
-      <p>
-        <a href="<?= e(base_url('admin/customer.php?id=' . (int) $a['customer_id'])) ?>" style="color:var(--accent);text-decoration:none">
-          <?= e($a['customer_name']) ?><?= $a['is_vip'] ? ' ★' : '' ?>
+      <p class="appt-item__customer">
+        <a href="<?= e(base_url('admin/customer.php?id=' . (int) $a['customer_id'])) ?>">
+          <?= e($a['customer_name']) ?><?= !empty($a['is_vip']) ? ' ★' : '' ?>
         </a>
-        — <?= e($a['phone']) ?>
+        <span dir="ltr"><?= e($a['phone']) ?></span>
       </p>
-      <p class="muted">مدت <?= e(persian_digits((string) $a['duration_minutes'])) ?> دقیقه · کد <?= e($a['code']) ?></p>
-      <div class="actions-row" style="margin-top:0.75rem">
+      <p class="muted appt-item__meta">مدت <?= e(persian_digits((string) $a['duration_minutes'])) ?> دقیقه · کد <?= e($a['code']) ?></p>
+      <div class="actions-row appt-item__actions">
         <?php if ($a['status'] === 'pending'): ?>
           <form method="post"><?= csrf_field() ?><?php $returnFields(); ?><input type="hidden" name="action" value="confirm"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>"><button class="btn btn-sm btn-ok" type="submit">تایید</button></form>
           <form method="post"><?= csrf_field() ?><?php $returnFields(); ?><input type="hidden" name="action" value="reject"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>"><button class="btn btn-sm btn-danger" type="submit">رد</button></form>
@@ -459,8 +452,8 @@ $manualDate = $view === 'day' ? $day : $today;
         <?php endif; ?>
       </div>
       <?php if (in_array($a['status'], ['pending', 'confirmed'], true)): ?>
-        <details style="margin-top:0.75rem">
-          <summary class="muted" style="cursor:pointer">تغییر مدت / جابه‌جایی</summary>
+        <details class="appt-item__more">
+          <summary>تغییر مدت / جابه‌جایی</summary>
           <form method="post" class="form-grid" style="margin-top:0.75rem">
             <?= csrf_field() ?>
             <?php $returnFields(); ?>
@@ -484,6 +477,70 @@ $manualDate = $view === 'day' ? $day : $today;
         </details>
       <?php endif; ?>
     </article>
-  <?php endforeach; ?>
+    <?php
+};
+
+if ($view === 'all') {
+    $byDate = [];
+    foreach ($rows as $a) {
+        $byDate[$a['appt_date']][] = $a;
+    }
+    foreach ($byDate as $dateKey => $dayRows):
+        $count = count($dayRows);
+        $isToday = $dateKey === $today;
+        ?>
+    <section class="appt-day-group<?= $isToday ? ' is-today' : '' ?>">
+      <header class="appt-day-group__head">
+        <div>
+          <h2><?= e(persian_digits(Jalali::formatFromGregorianDate($dateKey))) ?></h2>
+          <p class="muted"><?= e(persian_digits((string) $count)) ?> نوبت<?= $isToday ? ' · امروز' : '' ?></p>
+        </div>
+        <a class="btn btn-sm btn-ghost" href="<?= e(base_url(admin_appts_url('day', $dateKey))) ?>">باز کردن روز</a>
+      </header>
+      <div class="appt-day-group__list">
+        <?php foreach ($dayRows as $a) {
+            $renderApptCard($a);
+        } ?>
+      </div>
+    </section>
+        <?php
+    endforeach;
+} else {
+    $groups = [
+        'action' => ['title' => 'نیازمند اقدام', 'hint' => 'در انتظار تایید', 'items' => []],
+        'active' => ['title' => 'نوبت‌های فعال', 'hint' => 'تایید شده‌ها', 'items' => []],
+        'done' => ['title' => 'انجام‌شده و بسته', 'hint' => 'انجام / لغو / رد / حاضر نشد', 'items' => []],
+    ];
+    foreach ($rows as $a) {
+        if ($a['status'] === 'pending') {
+            $groups['action']['items'][] = $a;
+        } elseif ($a['status'] === 'confirmed') {
+            $groups['active']['items'][] = $a;
+        } else {
+            $groups['done']['items'][] = $a;
+        }
+    }
+    foreach ($groups as $key => $group):
+        if (!$group['items']) {
+            continue;
+        }
+        ?>
+    <section class="appt-status-group appt-status-group--<?= e($key) ?>">
+      <header class="appt-status-group__head">
+        <div>
+          <h2><?= e($group['title']) ?></h2>
+          <p class="muted"><?= e($group['hint']) ?> · <?= e(persian_digits((string) count($group['items']))) ?> مورد</p>
+        </div>
+      </header>
+      <div class="appt-status-group__list">
+        <?php foreach ($group['items'] as $a) {
+            $renderApptCard($a);
+        } ?>
+      </div>
+    </section>
+        <?php
+    endforeach;
+}
+?>
 <?php endif; ?>
 <?php render_admin_footer(); ?>
