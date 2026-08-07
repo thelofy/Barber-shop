@@ -1772,8 +1772,14 @@ body.is-admin-menu-open { overflow: hidden; }
 }
 .fa-time-pop__cols {
   display: grid;
-  grid-template-columns: 1.35fr 0.9fr;
+  grid-template-columns: 1fr 1fr;
   gap: 0.55rem;
+  direction: ltr;
+}
+.fa-time-pop__col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 .fa-time-pop__title {
   text-align: center;
@@ -1781,33 +1787,42 @@ body.is-admin-menu-open { overflow: hidden; }
   font-weight: 700;
   color: var(--muted);
   margin-bottom: 0.35rem;
+  direction: rtl;
 }
 .fa-time-pop__list {
   max-height: 11.5rem;
   overflow-y: auto;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 0.2rem;
-  padding: 0.15rem;
+  padding: 0.2rem;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.55);
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 .fa-time-pop__col--min .fa-time-pop__list {
-  max-height: none;
-  overflow: visible;
+  max-height: 11.5rem;
+  overflow-y: auto;
 }
 .fa-time-pop__opt {
   appearance: none;
   border: 0;
   background: transparent;
+  width: 100%;
   min-height: 2.2rem;
+  padding: 0;
   border-radius: 10px;
   font: inherit;
   font-weight: 700;
   direction: ltr;
   cursor: pointer;
   color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .fa-time-pop__opt:hover { background: rgba(255, 255, 255, 0.9); }
 .fa-time-pop__opt.is-selected {
@@ -1819,6 +1834,7 @@ body.is-admin-menu-open { overflow: hidden; }
   gap: 0.4rem;
   justify-content: center;
   margin-top: 0.55rem;
+  direction: rtl;
 }
 
 /* Working hours admin UX */
