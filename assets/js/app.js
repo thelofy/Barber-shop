@@ -199,4 +199,31 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   });
+
+  // Admin mobile menu sheet
+  const adminHeader = document.querySelector('[data-admin-header]');
+  const adminBtn = document.querySelector('[data-admin-menu-btn]');
+  const adminBackdrop = document.querySelector('[data-admin-backdrop]');
+  if (adminHeader && adminBtn) {
+    const setOpen = (open) => {
+      adminHeader.classList.toggle('is-menu-open', open);
+      adminBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (adminBackdrop) {
+        adminBackdrop.hidden = !open;
+      }
+      document.body.classList.toggle('is-admin-menu-open', open);
+    };
+    adminBtn.addEventListener('click', () => {
+      setOpen(!adminHeader.classList.contains('is-menu-open'));
+    });
+    if (adminBackdrop) {
+      adminBackdrop.addEventListener('click', () => setOpen(false));
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    });
+    window.addEventListener('resize', () => {
+      if (window.matchMedia('(min-width: 900px)').matches) setOpen(false);
+    });
+  }
 });

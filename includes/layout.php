@@ -75,32 +75,63 @@ function render_footer(): void
 function render_admin_header(string $title): void
 {
     $flash = take_flash();
+    $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    $items = [
+        ['href' => 'admin/index.php', 'file' => 'index.php', 'label' => 'نوبت‌ها', 'hint' => 'تقویم روز'],
+        ['href' => 'admin/hours.php', 'file' => 'hours.php', 'label' => 'ساعات', 'hint' => 'ساعات کاری'],
+        ['href' => 'admin/services.php', 'file' => 'services.php', 'label' => 'خدمات', 'hint' => 'لیست خدمات'],
+        ['href' => 'admin/customers.php', 'file' => 'customers.php', 'label' => 'مشتریان', 'hint' => 'پرونده‌ها'],
+        ['href' => 'admin/waitlist.php', 'file' => 'waitlist.php', 'label' => 'انتظار', 'hint' => 'لیست انتظار'],
+        ['href' => 'admin/stats.php', 'file' => 'stats.php', 'label' => 'آمار', 'hint' => 'خلاصه عملکرد'],
+        ['href' => 'admin/settings.php', 'file' => 'settings.php', 'label' => 'تنظیمات', 'hint' => 'سالن و پیامک'],
+    ];
     ?>
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title><?= e($title) ?> · ادمین Aron</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=resched1')) ?>">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=resched1')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=adminnav1')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=adminnav1')) ?>">
 </head>
 <body class="admin-body">
   <div class="noise" aria-hidden="true"></div>
-  <header class="admin-header">
-    <a class="brand" href="<?= e(base_url('admin/index.php')) ?>">ARON Admin</a>
-    <nav class="admin-nav">
-      <a href="<?= e(base_url('admin/index.php')) ?>">نوبت‌ها</a>
-      <a href="<?= e(base_url('admin/hours.php')) ?>">ساعات</a>
-      <a href="<?= e(base_url('admin/services.php')) ?>">خدمات</a>
-      <a href="<?= e(base_url('admin/customers.php')) ?>">مشتریان</a>
-      <a href="<?= e(base_url('admin/waitlist.php')) ?>">انتظار</a>
-      <a href="<?= e(base_url('admin/stats.php')) ?>">آمار</a>
-      <a href="<?= e(base_url('admin/settings.php')) ?>">تنظیمات</a>
-      <a href="<?= e(base_url('admin/logout.php')) ?>">خروج</a>
+  <div class="admin-menu-backdrop" data-admin-backdrop hidden></div>
+  <header class="admin-header" data-admin-header>
+    <div class="admin-bar">
+      <a class="brand" href="<?= e(base_url('admin/index.php')) ?>">ARON Admin</a>
+      <button
+        type="button"
+        class="admin-menu-btn"
+        data-admin-menu-btn
+        aria-expanded="false"
+        aria-controls="admin-menu"
+        aria-label="باز و بسته کردن منو"
+      >
+        <span class="admin-menu-btn__bars" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </span>
+        <span class="admin-menu-btn__label">منو</span>
+      </button>
+    </div>
+    <nav class="admin-nav" id="admin-menu" data-admin-menu>
+      <div class="admin-nav__grid">
+        <?php foreach ($items as $item): ?>
+          <a
+            class="admin-nav__link<?= $script === $item['file'] ? ' is-active' : '' ?>"
+            href="<?= e(base_url($item['href'])) ?>"
+          >
+            <strong><?= e($item['label']) ?></strong>
+            <span><?= e($item['hint']) ?></span>
+          </a>
+        <?php endforeach; ?>
+      </div>
+      <a class="admin-nav__logout" href="<?= e(base_url('admin/logout.php')) ?>">خروج از پنل</a>
     </nav>
   </header>
   <main class="main admin-main">
@@ -114,6 +145,7 @@ function render_admin_footer(): void
 {
     ?>
   </main>
+  <script src="<?= e(base_url('assets/js/app.js?v=adminnav1')) ?>"></script>
 </body>
 </html>
 <?php
