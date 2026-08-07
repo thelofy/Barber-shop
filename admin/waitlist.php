@@ -2,6 +2,16 @@
 require __DIR__ . '/../includes/bootstrap.php';
 require_admin();
 
+$statusLabel = static function (string $status): string {
+    return match ($status) {
+        'waiting' => 'در انتظار',
+        'notified' => 'خبر داده شده',
+        'booked' => 'رزرو شد',
+        'cancelled' => 'حذف‌شده',
+        default => $status,
+    };
+};
+
 if (is_post()) {
     verify_csrf();
     $action = $_POST['action'] ?? '';
@@ -17,8 +27,10 @@ if (is_post()) {
         $stmt->execute([$id]);
         $row = $stmt->fetch();
         if ($row) {
+            $bookUrl = base_url('book.php?step=time&date=' . urlencode($row['want_date']));
             $msg = 'سلام ' . $row['name'] . "\nجای خالی برای تاریخ "
-                . Jalali::formatFromGregorianDate($row['want_date']) . " هست. سریع رزرو کنید.";
+                . Jalali::formatFromGregorianDate($row['want_date']) . " هست.\n"
+                . "همین الان رزرو کنید:\n" . $bookUrl;
             Sms::send($row['phone'], $msg, 'waitlist_manual');
             db()->prepare('UPDATE waitlist SET status = \'notified\', notified_at = ' . sql_now() . ' WHERE id = ?')->execute([$id]);
             flash('ok', 'پیام ارسال شد.');
@@ -43,9 +55,9 @@ render_admin_header('لیست انتظار');
 <?php else: ?>
   <?php foreach ($rows as $w): ?>
     <article class="panel">
-      <strong><?= e($w['name']) ?></strong> — <?= e($w['phone']) ?>
-      <p><?= e(Jalali::formatFromGregorianDate($w['want_date'])) ?> · <?= e($w['service_name']) ?></p>
-      <p class="muted">وضعیت: <?= e($w['status']) ?></p>
+      <strong><?= e($w['name']) ?></strong> — <span dir="ltr"><?= e($w['phone']) ?></span>
+      <p><?= e(persian_digits(Jalali::formatFromGregorianDate($w['want_date']))) ?> · <?= e($w['service_name']) ?></p>
+      <p class="muted">وضعیت: <?= e($statusLabel($w['status'])) ?></p>
       <div class="actions-row">
         <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="notify"><input type="hidden" name="id" value="<?= (int) $w['id'] ?>"><button class="btn btn-sm" type="submit">خبر بده</button></form>
         <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="cancel"><input type="hidden" name="id" value="<?= (int) $w['id'] ?>"><button class="btn btn-sm btn-danger" type="submit">حذف</button></form>

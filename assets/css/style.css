@@ -911,6 +911,11 @@ body.home .site-header--home .nav a.is-active {
   background: rgba(255, 255, 255, 0.85);
   border-color: rgba(180, 168, 154, 0.65);
 }
+.date-card.is-full {
+  opacity: 0.92;
+  border-color: rgba(160, 90, 70, 0.35);
+  background: rgba(160, 90, 70, 0.06);
+}
 .date-card__tag {
   position: absolute;
   top: 0.4rem;
@@ -923,6 +928,18 @@ body.home .site-header--home .nav a.is-active {
   border-radius: 8px;
   font-weight: 700;
   box-shadow: 0 4px 12px rgba(48, 40, 34, 0.22);
+}
+.date-card__tag--full {
+  background: rgba(138, 58, 50, 0.92);
+  box-shadow: 0 4px 12px rgba(100, 40, 30, 0.22);
+}
+.date-card__hint {
+  position: relative;
+  z-index: 1;
+  margin-top: 0.2rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #8a3a32;
 }
 .date-card__day { position: relative; z-index: 1; font-size: 0.74rem; color: var(--muted); font-weight: 600; }
 .date-card__num {

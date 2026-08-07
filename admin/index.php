@@ -72,10 +72,12 @@ if (is_post()) {
     }
 
     if ($action === 'reject' && $appt) {
+        $date = $appt['appt_date'];
         db()->prepare("UPDATE appointments SET status = 'rejected' WHERE id = ?")->execute([$id]);
         Sms::send($appt['phone'], 'متأسفانه نوبت شما تایید نشد. لطفاً زمان دیگری رزرو کنید.', 'rejected');
+        BookingService::notifyWaitlistOnCancel($date);
         flash('ok', 'نوبت رد شد.');
-        admin_appts_redirect($returnView, $returnView === 'day' ? $appt['appt_date'] : $returnDay, $returnStatus);
+        admin_appts_redirect($returnView, $returnView === 'day' ? $date : $returnDay, $returnStatus);
     }
 
     if ($action === 'done' && $appt) {
@@ -100,6 +102,7 @@ if (is_post()) {
     }
 
     if ($action === 'move' && $appt) {
+        $oldDate = $appt['appt_date'];
         $newDate = $_POST['new_date'] ?? '';
         $newTime = $_POST['new_time'] ?? '';
         $newDur = (int) ($_POST['new_duration'] ?? $appt['duration_minutes']);
@@ -119,6 +122,9 @@ if (is_post()) {
             $msg .= "\n" . $maps;
         }
         Sms::send($appt['phone'], $msg, 'moved');
+        if ($oldDate !== $newDate) {
+            BookingService::notifyWaitlistOnCancel($oldDate);
+        }
         flash('ok', 'نوبت جابه‌جا شد.');
         admin_appts_redirect($returnView, $returnView === 'day' ? $newDate : $returnDay, $returnStatus);
     }
@@ -138,7 +144,7 @@ if (is_post()) {
         $rid = (int) ($_POST['rid'] ?? 0);
         $decide = $_POST['decide'] ?? '';
         $r = db()->prepare(
-            'SELECT r.*, a.customer_id, a.id AS appt_id, c.phone
+            'SELECT r.*, a.customer_id, a.id AS appt_id, a.appt_date AS old_date, c.phone
              FROM reschedule_requests r
              JOIN appointments a ON a.id = r.appointment_id
              JOIN customers c ON c.id = a.customer_id
@@ -154,10 +160,14 @@ if (is_post()) {
                 flash('error', 'بازه درخواستی آزاد نیست.');
                 admin_appts_redirect($returnView, $returnDay, $returnStatus);
             }
+            $oldDate = $req['old_date'];
             db()->prepare('UPDATE appointments SET appt_date = ?, start_time = ? WHERE id = ?')
                 ->execute([$req['new_date'], $req['new_start_time'], $req['appt_id']]);
             db()->prepare("UPDATE reschedule_requests SET status = 'approved' WHERE id = ?")->execute([$rid]);
             Sms::send($req['phone'], 'درخواست جابه‌جایی نوبت تایید شد: ' . Jalali::formatFromGregorianDate($req['new_date']) . ' ساعت ' . time_hm($req['new_start_time']), 'reschedule_ok');
+            if ($oldDate !== $req['new_date']) {
+                BookingService::notifyWaitlistOnCancel($oldDate);
+            }
             flash('ok', 'جابه‌جایی تایید شد.');
         } elseif ($req && $decide === 'reject') {
             db()->prepare("UPDATE reschedule_requests SET status = 'rejected' WHERE id = ?")->execute([$rid]);

@@ -2,7 +2,7 @@
 require __DIR__ . '/includes/bootstrap.php';
 
 $step = $_GET['step'] ?? 'date';
-$dates = BookingService::bookableDates();
+$dates = BookingService::bookableDates(null, true);
 $services = BookingService::activeServices();
 
 $selectedDate = $_GET['date'] ?? ($_POST['date'] ?? '');
@@ -24,11 +24,16 @@ if (is_post()) {
         }
         $cid = BookingService::findOrCreateCustomer($phone, $name);
         set_customer_phone_session($phone);
-        $ins = db()->prepare(
-            "INSERT INTO waitlist (customer_id, service_id, want_date, status) VALUES (?, ?, ?, 'waiting')"
-        );
-        $ins->execute([$cid, $serviceId, $date]);
-        flash('ok', 'در لیست انتظار ثبت شدید. اگر جایی خالی شود پیامک می‌گیرید.');
+        $joined = BookingService::joinWaitlist($cid, $serviceId, $date);
+        if (!$joined['ok']) {
+            flash('error', $joined['error'] ?? 'ثبت لیست انتظار ناموفق بود.');
+            redirect('book.php?step=waitlist&date=' . urlencode($date));
+        }
+        if (!empty($joined['duplicate'])) {
+            flash('ok', 'قبلاً برای این روز در لیست انتظار هستید. به‌محض خالی شدن پیامک می‌گیرید.');
+        } else {
+            flash('ok', 'ثبت شد. اگر نوبتی خالی شود پیامک با لینک رزرو برایتان می‌آید.');
+        }
         redirect('account.php');
     }
 
@@ -132,14 +137,31 @@ if ($selectedService) {
       <p class="empty">فعلاً روز قابل رزروی نیست. بعداً دوباره سر بزنید یا تماس بگیرید.</p>
     <?php else: ?>
       <div class="date-grid">
-        <?php foreach ($dates as $i => $d):
+        <?php
+          $soonShown = false;
+          foreach ($dates as $i => $d):
           [$jy, $jm, $jd] = array_map('intval', explode('-', $d['jalali']));
+          $isFull = !empty($d['is_full']);
+          $href = $isFull
+            ? base_url('book.php?step=waitlist&date=' . urlencode($d['gregorian']))
+            : base_url('book.php?step=time&date=' . urlencode($d['gregorian']));
+          $isSoon = !$isFull && !$soonShown;
+          if ($isSoon) {
+              $soonShown = true;
+          }
         ?>
-          <a class="date-card<?= $i === 0 ? ' is-soon' : '' ?>" href="<?= e(base_url('book.php?step=time&date=' . urlencode($d['gregorian']))) ?>">
-            <?php if ($i === 0): ?><span class="date-card__tag">زودترین</span><?php endif; ?>
+          <a class="date-card<?= $isSoon ? ' is-soon' : '' ?><?= $isFull ? ' is-full' : '' ?>" href="<?= e($href) ?>">
+            <?php if ($isFull): ?>
+              <span class="date-card__tag date-card__tag--full">پر</span>
+            <?php elseif ($isSoon): ?>
+              <span class="date-card__tag">زودترین</span>
+            <?php endif; ?>
             <span class="date-card__day"><?= e($d['weekday_name']) ?></span>
             <span class="date-card__num"><?= e(persian_digits((string) $jd)) ?></span>
             <span class="date-card__month"><?= e($months[$jm] ?? '') ?></span>
+            <?php if ($isFull): ?>
+              <span class="date-card__hint">خبرم کن</span>
+            <?php endif; ?>
           </a>
         <?php endforeach; ?>
       </div>
@@ -151,9 +173,9 @@ if ($selectedService) {
     <?php if ($dayFull): ?>
       <div class="full-notice">
         <h2>این روز پر است</h2>
-        <p>می‌توانید در لیست انتظار بنشینید تا اگر نوبتی لغو شد خبرتان کنیم.</p>
+        <p>اگر یکی از نوبت‌ها لغو یا آزاد شود، می‌توانیم با پیامک خبرتان کنیم تا همان لحظه رزرو کنید.</p>
         <div class="wizard-foot" style="justify-content:center">
-          <a class="btn" href="<?= e(base_url('book.php?step=waitlist&date=' . urlencode($selectedDate))) ?>">لیست انتظار</a>
+          <a class="btn" href="<?= e(base_url('book.php?step=waitlist&date=' . urlencode($selectedDate))) ?>">اگر خالی شد خبرم کن</a>
           <a class="btn btn-ghost" href="<?= e(base_url('book.php')) ?>">روز دیگر</a>
         </div>
       </div>
@@ -274,8 +296,11 @@ if ($selectedService) {
 
 <?php elseif ($step === 'waitlist' && $selectedDate): ?>
   <section class="wizard-body">
-    <h2>ثبت در لیست انتظار</h2>
-    <p class="muted" style="margin-top:0;margin-bottom:1rem">اگر نوبتی در این روز خالی شود، پیامک می‌گیرید.</p>
+    <h2>اگر خالی شد خبرم کن</h2>
+    <p class="muted" style="margin-top:0;margin-bottom:1rem">
+      برای <?= e(persian_digits(Jalali::formatFromGregorianDate($selectedDate))) ?> ثبت می‌شوید.
+      به‌محض آزاد شدن نوبت، پیامک با لینک رزرو می‌گیرید.
+    </p>
     <form method="post" class="form-grid">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="waitlist">
@@ -288,13 +313,14 @@ if ($selectedService) {
         </select>
       </label>
       <label>نام
-        <input type="text" name="name" required maxlength="120">
+        <input type="text" name="name" required maxlength="120" autocomplete="name">
       </label>
       <label>موبایل
-        <input type="tel" name="phone" required pattern="09[0-9]{9}" placeholder="0912xxxxxxx" value="<?= e(customer_phone_session() ?? '') ?>">
+        <input type="tel" name="phone" required pattern="09[0-9]{9}" placeholder="0912xxxxxxx" value="<?= e(customer_phone_session() ?? '') ?>" autocomplete="tel">
       </label>
-      <button class="btn btn-block" type="submit">ثبت در لیست انتظار</button>
+      <button class="btn btn-block" type="submit">ثبت و خبرم کن</button>
     </form>
+    <div class="note-box">نوبت به‌صورت خودکار برایتان رزرو نمی‌شود؛ بعد از پیامک باید خودتان سریع در سایت نوبت بگیرید.</div>
     <div class="wizard-foot">
       <a class="btn btn-ghost btn-nav btn-nav--back" href="<?= e(base_url('book.php')) ?>">
         <svg class="btn-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>

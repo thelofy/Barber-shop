@@ -24,7 +24,7 @@ final class BookingService
         return $map;
     }
 
-    public static function bookableDates(?int $daysAhead = null): array
+    public static function bookableDates(?int $daysAhead = null, bool $includeFull = false): array
     {
         $daysAhead = $daysAhead ?? setting_int('booking_days_ahead', 14);
         $minHours = setting_int('min_hours_before_book', 2);
@@ -39,22 +39,30 @@ final class BookingService
             if (!$wh || (int) $wh['is_closed'] === 1) {
                 continue;
             }
-            // اگر امروز است و دیگر اسلاتی نمی‌ماند، رد کن
             $slots = self::slotsForDate($date);
-            $available = array_filter($slots, fn($s) => $s['available']);
-            if (count($available) === 0) {
+            if (!$slots) {
                 continue;
             }
-            // حداقل فاصله برای اولین اسلات آزاد
-            $hasValid = false;
-            foreach ($available as $s) {
+            $available = [];
+            $futureBookable = 0;
+            foreach ($slots as $s) {
                 $startTs = strtotime($date . ' ' . $s['start']);
-                if ($startTs !== false && $startTs >= $now + ($minHours * 3600)) {
-                    $hasValid = true;
-                    break;
+                if ($startTs === false || $startTs < $now + ($minHours * 3600)) {
+                    continue;
+                }
+                if (($s['reason'] ?? '') === 'بسته') {
+                    continue;
+                }
+                $futureBookable++;
+                if ($s['available']) {
+                    $available[] = $s;
                 }
             }
-            if (!$hasValid) {
+            if ($futureBookable === 0) {
+                continue;
+            }
+            $isFull = count($available) === 0;
+            if ($isFull && !$includeFull) {
                 continue;
             }
             $out[] = [
@@ -63,6 +71,8 @@ final class BookingService
                 'label' => Jalali::formatFromGregorianDate($date, true),
                 'weekday' => $wd,
                 'weekday_name' => Jalali::weekdays()[$wd],
+                'is_full' => $isFull,
+                'free_count' => count($available),
             ];
         }
         return $out;
@@ -287,6 +297,13 @@ final class BookingService
 
     public static function notifyWaitlistOnCancel(string $date): void
     {
+        // فقط وقتی واقعاً جایی خالی شده اطلاع بده
+        $slots = self::slotsForDate($date);
+        $free = array_filter($slots, fn($s) => $s['available']);
+        if (!$free) {
+            return;
+        }
+
         $stmt = db()->prepare(
             "SELECT w.*, c.phone, c.name, s.name AS service_name
              FROM waitlist w
@@ -298,14 +315,39 @@ final class BookingService
         );
         $stmt->execute([$date]);
         $rows = $stmt->fetchAll();
-        $maps = setting('shop_maps_url', '');
+        if (!$rows) {
+            return;
+        }
+
+        $bookUrl = base_url('book.php?step=time&date=' . urlencode($date));
         foreach ($rows as $row) {
             $msg = 'سلام ' . $row['name'] . "\n"
                 . 'یک نوبت در تاریخ ' . Jalali::formatFromGregorianDate($date) . " خالی شد.\n"
-                . 'اگر می‌خواهید رزرو کنید وارد سایت شوید.';
+                . "همین الان وارد سایت شوید و نوبت بگیرید:\n"
+                . $bookUrl;
             Sms::send($row['phone'], $msg, 'waitlist_open');
             $u = db()->prepare('UPDATE waitlist SET status = \'notified\', notified_at = ' . sql_now() . ' WHERE id = ?');
             $u->execute([$row['id']]);
         }
+    }
+
+    /** ثبت در لیست انتظار — جلوگیری از تکراری */
+    public static function joinWaitlist(int $customerId, int $serviceId, string $date): array
+    {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+            return ['ok' => false, 'error' => 'تاریخ نامعتبر است.'];
+        }
+        $dup = db()->prepare(
+            "SELECT id FROM waitlist WHERE customer_id = ? AND want_date = ? AND status IN ('waiting','notified') LIMIT 1"
+        );
+        $dup->execute([$customerId, $date]);
+        if ($dup->fetch()) {
+            return ['ok' => true, 'duplicate' => true];
+        }
+        $ins = db()->prepare(
+            "INSERT INTO waitlist (customer_id, service_id, want_date, status) VALUES (?, ?, ?, 'waiting')"
+        );
+        $ins->execute([$customerId, $serviceId, $date]);
+        return ['ok' => true, 'duplicate' => false];
     }
 }
