@@ -321,11 +321,12 @@ final class BookingService
 
         $bookUrl = base_url('book.php?step=time&date=' . urlencode($date));
         foreach ($rows as $row) {
-            $msg = 'سلام ' . $row['name'] . "\n"
-                . 'یک نوبت در تاریخ ' . Jalali::formatFromGregorianDate($date) . " خالی شد.\n"
-                . "همین الان وارد سایت شوید و نوبت بگیرید:\n"
-                . $bookUrl;
-            Sms::send($row['phone'], $msg, 'waitlist_open');
+            Sms::sendTemplate($row['phone'], 'waitlist_open', [
+                'name' => $row['name'],
+                'service' => $row['service_name'],
+                'date' => Jalali::formatFromGregorianDate($date),
+                'url' => $bookUrl,
+            ]);
             $u = db()->prepare('UPDATE waitlist SET status = \'notified\', notified_at = ' . sql_now() . ' WHERE id = ?');
             $u->execute([$row['id']]);
         }

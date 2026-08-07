@@ -18,6 +18,22 @@ if (is_post()) {
         redirect('admin/settings.php');
     }
 
+    if ($action === 'sms_templates') {
+        foreach (array_keys(Sms::templateDefs()) as $key) {
+            $text = trim((string) ($_POST['tpl'][$key] ?? ''));
+            if ($text === '') {
+                $text = Sms::templateDefs()[$key]['default'];
+            }
+            // محدود کردن طول معقول پیامک
+            if (mb_strlen($text) > 900) {
+                $text = mb_substr($text, 0, 900);
+            }
+            set_setting('sms_tpl_' . $key, $text);
+        }
+        flash('ok', 'متن پیامک‌ها ذخیره شد.');
+        redirect('admin/settings.php#sms-templates');
+    }
+
     if ($action === 'password') {
         $p1 = $_POST['password'] ?? '';
         $p2 = $_POST['password2'] ?? '';
@@ -32,6 +48,9 @@ if (is_post()) {
         redirect('admin/settings.php');
     }
 }
+
+$smsEnabled = !empty($GLOBALS['config']['sms']['enabled']);
+$tplDefs = Sms::templateDefs();
 
 render_admin_header('تنظیمات');
 ?>
@@ -68,8 +87,48 @@ render_admin_header('تنظیمات');
   <button class="btn" type="submit">عوض کردن رمز</button>
 </form>
 
-<div class="panel">
-  <h2>پیامک</h2>
-  <p class="muted">فعال‌سازی Melipayamak از فایل <code>config/config.php</code> انجام می‌شود (<code>sms.enabled = true</code>).</p>
-</div>
+<section class="panel sms-templates" id="sms-templates">
+  <h2>متن پیامک‌ها</h2>
+  <p class="muted sms-templates__lead">
+    برای هر موقعیت یک متن بنویسید. نام خدمت و جزئیات نوبت با متغیرها پر می‌شوند؛ لازم نیست برای هر خدمت جداگانه پیام بنویسید.
+    <?= $smsEnabled
+      ? 'ارسال واقعی فعال است.'
+      : 'فعلاً حالت تست است؛ فعال‌سازی Melipayamak از <code>config/config.php</code> (<code>sms.enabled = true</code>).' ?>
+  </p>
+  <div class="sms-vars-help">
+    <strong>متغیرهای قابل استفاده:</strong>
+    <code>{name}</code>
+    <code>{service}</code>
+    <code>{date}</code>
+    <code>{time}</code>
+    <code>{when}</code>
+    <code>{code}</code>
+    <code>{new_date}</code>
+    <code>{new_time}</code>
+    <code>{url}</code>
+    <code>{maps}</code>
+    <code>{shop}</code>
+  </div>
+
+  <form method="post" class="sms-templates__form">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="sms_templates">
+    <?php foreach ($tplDefs as $key => $def): ?>
+      <article class="sms-tpl">
+        <header class="sms-tpl__head">
+          <div>
+            <h3><?= e($def['label']) ?></h3>
+            <p class="muted"><?= e($def['hint']) ?></p>
+          </div>
+          <span class="sms-tpl__vars"><?= e($def['vars']) ?></span>
+        </header>
+        <label class="sms-tpl__field">
+          <span class="visually-hidden"><?= e($def['label']) ?></span>
+          <textarea name="tpl[<?= e($key) ?>]" rows="5" maxlength="900"><?= e(Sms::template($key)) ?></textarea>
+        </label>
+      </article>
+    <?php endforeach; ?>
+    <button class="btn btn-block" type="submit">ذخیره متن پیامک‌ها</button>
+  </form>
+</section>
 <?php render_admin_footer(); ?>

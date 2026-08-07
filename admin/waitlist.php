@@ -22,16 +22,22 @@ if (is_post()) {
     }
     if ($action === 'notify') {
         $stmt = db()->prepare(
-            'SELECT w.*, c.phone, c.name FROM waitlist w JOIN customers c ON c.id = w.customer_id WHERE w.id = ?'
+            'SELECT w.*, c.phone, c.name, s.name AS service_name
+             FROM waitlist w
+             JOIN customers c ON c.id = w.customer_id
+             JOIN services s ON s.id = w.service_id
+             WHERE w.id = ?'
         );
         $stmt->execute([$id]);
         $row = $stmt->fetch();
         if ($row) {
             $bookUrl = base_url('book.php?step=time&date=' . urlencode($row['want_date']));
-            $msg = 'سلام ' . $row['name'] . "\nجای خالی برای تاریخ "
-                . Jalali::formatFromGregorianDate($row['want_date']) . " هست.\n"
-                . "همین الان رزرو کنید:\n" . $bookUrl;
-            Sms::send($row['phone'], $msg, 'waitlist_manual');
+            Sms::sendTemplate($row['phone'], 'waitlist_manual', [
+                'name' => $row['name'],
+                'service' => $row['service_name'] ?? '',
+                'date' => Jalali::formatFromGregorianDate($row['want_date']),
+                'url' => $bookUrl,
+            ]);
             db()->prepare('UPDATE waitlist SET status = \'notified\', notified_at = ' . sql_now() . ' WHERE id = ?')->execute([$id]);
             flash('ok', 'پیام ارسال شد.');
         }
