@@ -106,7 +106,148 @@
       openPop.remove();
       openPop = null;
     }
-    document.querySelectorAll('.fa-date.is-open').forEach((el) => el.classList.remove('is-open'));
+    document.querySelectorAll('.fa-date.is-open, .fa-time.is-open').forEach((el) => el.classList.remove('is-open'));
+  }
+
+  function parseHm(v) {
+    if (!v || !/^\d{1,2}:\d{2}$/.test(v)) return null;
+    const [h, m] = v.split(':').map(Number);
+    if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+    return [h, m];
+  }
+
+  function formatHm(h, m) {
+    return `${pad(h)}:${pad(m)}`;
+  }
+
+  function openTimePicker(wrap) {
+    closePop();
+    const hidden = wrap.querySelector('[data-fa-time-value]');
+    const label = wrap.querySelector('[data-fa-time-label]');
+    const step = Math.max(5, Number(wrap.dataset.step || 30));
+    const parsed = parseHm(hidden.value) || [10, 0];
+    let hour = parsed[0];
+    let minute = Math.round(parsed[1] / step) * step;
+    if (minute >= 60) {
+      minute = 0;
+      hour = (hour + 1) % 24;
+    }
+
+    const pop = document.createElement('div');
+    pop.className = 'fa-time-pop';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', 'انتخاب ساعت');
+
+    const cols = document.createElement('div');
+    cols.className = 'fa-time-pop__cols';
+
+    const hourCol = document.createElement('div');
+    hourCol.className = 'fa-time-pop__col';
+    const hourTitle = document.createElement('div');
+    hourTitle.className = 'fa-time-pop__title';
+    hourTitle.textContent = 'ساعت';
+    hourCol.appendChild(hourTitle);
+    const hourList = document.createElement('div');
+    hourList.className = 'fa-time-pop__list';
+    for (let h = 0; h < 24; h++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'fa-time-pop__opt' + (h === hour ? ' is-selected' : '');
+      btn.textContent = toFa(pad(h));
+      btn.dataset.hour = String(h);
+      btn.addEventListener('click', () => {
+        hour = h;
+        hourList.querySelectorAll('.fa-time-pop__opt').forEach((el) => el.classList.toggle('is-selected', Number(el.dataset.hour) === hour));
+        commitTime(false);
+      });
+      hourList.appendChild(btn);
+    }
+    hourCol.appendChild(hourList);
+
+    const minCol = document.createElement('div');
+    minCol.className = 'fa-time-pop__col fa-time-pop__col--min';
+    const minTitle = document.createElement('div');
+    minTitle.className = 'fa-time-pop__title';
+    minTitle.textContent = 'دقیقه';
+    minCol.appendChild(minTitle);
+    const minList = document.createElement('div');
+    minList.className = 'fa-time-pop__list';
+    for (let m = 0; m < 60; m += step) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'fa-time-pop__opt' + (m === minute ? ' is-selected' : '');
+      btn.textContent = toFa(pad(m));
+      btn.dataset.min = String(m);
+      btn.addEventListener('click', () => {
+        minute = m;
+        minList.querySelectorAll('.fa-time-pop__opt').forEach((el) => el.classList.toggle('is-selected', Number(el.dataset.min) === minute));
+        commitTime(true);
+      });
+      minList.appendChild(btn);
+    }
+    minCol.appendChild(minList);
+
+    cols.appendChild(hourCol);
+    cols.appendChild(minCol);
+    pop.appendChild(cols);
+
+    const foot = document.createElement('div');
+    foot.className = 'fa-time-pop__foot';
+    const okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = 'btn btn-sm';
+    okBtn.textContent = 'تایید';
+    okBtn.addEventListener('click', () => commitTime(true));
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'btn btn-sm btn-ghost';
+    clearBtn.textContent = hidden.required ? 'بستن' : 'پاک کردن';
+    clearBtn.addEventListener('click', () => {
+      if (!hidden.required) {
+        hidden.value = '';
+        if (label) label.textContent = 'انتخاب ساعت';
+        hidden.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      closePop();
+    });
+    foot.appendChild(okBtn);
+    foot.appendChild(clearBtn);
+    pop.appendChild(foot);
+
+    function commitTime(close) {
+      const val = formatHm(hour, minute);
+      hidden.value = val;
+      if (label) label.textContent = toFa(val);
+      hidden.dispatchEvent(new Event('change', { bubbles: true }));
+      if (close) closePop();
+    }
+
+    wrap.appendChild(pop);
+    openPop = pop;
+    wrap.classList.add('is-open');
+
+    const selectedHour = hourList.querySelector('.is-selected');
+    if (selectedHour) {
+      selectedHour.scrollIntoView({ block: 'center' });
+    }
+  }
+
+  function initTimePickers(root = document) {
+    root.querySelectorAll('[data-fa-time]').forEach((wrap) => {
+      if (wrap.dataset.ready) return;
+      wrap.dataset.ready = '1';
+      const hidden = wrap.querySelector('[data-fa-time-value]');
+      const label = wrap.querySelector('[data-fa-time-label]');
+      const btn = wrap.querySelector('[data-fa-time-btn]');
+      if (hidden && label && hidden.value) {
+        label.textContent = toFa(hidden.value);
+      }
+      btn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (wrap.classList.contains('is-open')) closePop();
+        else openTimePicker(wrap);
+      });
+    });
   }
 
   function renderCalendar(wrap, viewJy, viewJm) {
@@ -238,7 +379,7 @@
   }
 
   document.addEventListener('click', (e) => {
-    if (openPop && !e.target.closest('[data-fa-date]')) closePop();
+    if (openPop && !e.target.closest('[data-fa-date], [data-fa-time]')) closePop();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closePop();
@@ -246,17 +387,27 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     initDatePickers();
+    initTimePickers();
     document.querySelectorAll('form').forEach((form) => {
       form.addEventListener('submit', (e) => {
-        const missing = [...form.querySelectorAll('[data-fa-date-value][required]')].find((inp) => !inp.value);
-        if (missing) {
+        const missingDate = [...form.querySelectorAll('[data-fa-date-value][required]')].find((inp) => !inp.value);
+        if (missingDate) {
           e.preventDefault();
-          const wrap = missing.closest('[data-fa-date]');
+          const wrap = missingDate.closest('[data-fa-date]');
           wrap?.querySelector('[data-fa-date-btn]')?.focus();
           alert('لطفاً تاریخ شمسی را انتخاب کنید.');
+          return;
+        }
+        const missingTime = [...form.querySelectorAll('[data-fa-time-value][required]')].find((inp) => !inp.value);
+        if (missingTime) {
+          e.preventDefault();
+          const wrap = missingTime.closest('[data-fa-time]');
+          wrap?.querySelector('[data-fa-time-btn]')?.focus();
+          alert('لطفاً ساعت را انتخاب کنید.');
         }
       });
     });
   });
   window.AronFaDate = { init: initDatePickers, formatLabel, close: closePop };
+  window.AronFaTime = { init: initTimePickers, close: closePop };
 })();

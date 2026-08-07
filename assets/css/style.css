@@ -1214,7 +1214,7 @@ input[type="password"],
 input[type="number"],
 input[type="time"],
 input[type="date"],
-.fa-time,
+.fa-time__btn,
 .fa-date__btn,
 input[type="file"],
 input[type="search"],
@@ -1741,9 +1741,84 @@ body.is-admin-menu-open { overflow: hidden; }
   margin-top: 0.55rem;
 }
 .fa-time {
-  direction: ltr;
+  position: relative;
+  width: 100%;
+}
+.fa-time__btn {
+  width: 100%;
   text-align: center;
+  cursor: pointer;
+  direction: ltr;
   font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.fa-time.is-open .fa-time__btn {
+  border-color: rgba(58, 52, 46, 0.45);
+  box-shadow: 0 0 0 4px rgba(58, 52, 46, 0.1);
+}
+.fa-time-pop {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 40;
+  padding: 0.7rem;
+  border-radius: 18px;
+  background: rgba(250, 247, 242, 0.96);
+  border: 0.5px solid var(--lg-stroke-soft);
+  box-shadow: var(--lg-shadow), 0 18px 40px rgba(40, 32, 24, 0.18);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.fa-time-pop__cols {
+  display: grid;
+  grid-template-columns: 1.35fr 0.9fr;
+  gap: 0.55rem;
+}
+.fa-time-pop__title {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+}
+.fa-time-pop__list {
+  max-height: 11.5rem;
+  overflow-y: auto;
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.15rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.55);
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.fa-time-pop__col--min .fa-time-pop__list {
+  max-height: none;
+  overflow: visible;
+}
+.fa-time-pop__opt {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  min-height: 2.2rem;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  direction: ltr;
+  cursor: pointer;
+  color: var(--text);
+}
+.fa-time-pop__opt:hover { background: rgba(255, 255, 255, 0.9); }
+.fa-time-pop__opt.is-selected {
+  background: var(--accent-fill);
+  color: #faf7f2;
+}
+.fa-time-pop__foot {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  margin-top: 0.55rem;
 }
 
 /* Working hours admin UX */
@@ -1895,7 +1970,7 @@ body.is-admin-menu-open { overflow: hidden; }
   font-weight: 700;
   color: var(--muted);
 }
-.hours-field .fa-time,
+.hours-field .fa-time__btn,
 .hours-field .fa-date__btn,
 .hours-field input[type="text"] {
   min-height: 3rem;

@@ -161,22 +161,15 @@ function input_time_fa(string $name, ?string $hm = '', array $opts = []): string
     $required = !empty($opts['required']);
     $step = max(5, (int) ($opts['step'] ?? 30));
     $hm = $hm ? time_hm($hm) : '';
+    $id = $opts['id'] ?? ('tm_' . preg_replace('/[^a-zA-Z0-9_]/', '_', $name));
     $req = $required ? ' required' : '';
-    $html = '<select class="fa-time" name="' . e($name) . '"' . $req . ' data-fa-time>';
-    if (!$required) {
-        $html .= '<option value="">—</option>';
-    } elseif ($hm === '') {
-        $html .= '<option value="" selected disabled>انتخاب ساعت</option>';
-    }
-    for ($m = 0; $m < 24 * 60; $m += $step) {
-        $h = intdiv($m, 60);
-        $min = $m % 60;
-        $val = sprintf('%02d:%02d', $h, $min);
-        $sel = $hm === $val ? ' selected' : '';
-        $html .= '<option value="' . e($val) . '"' . $sel . '>' . e(persian_digits($val)) . '</option>';
-    }
-    $html .= '</select>';
-    return $html;
+    $label = $hm !== '' ? persian_digits($hm) : 'انتخاب ساعت';
+    return '<div class="fa-time" data-fa-time data-step="' . (int) $step . '">'
+        . '<input type="hidden" name="' . e($name) . '" id="' . e($id) . '" value="' . e($hm) . '"' . $req . ' data-fa-time-value>'
+        . '<button type="button" class="fa-time__btn" data-fa-time-btn aria-haspopup="dialog">'
+        . '<span data-fa-time-label>' . e($label) . '</span>'
+        . '</button>'
+        . '</div>';
 }
 
 function status_label(string $status): string
