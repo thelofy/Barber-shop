@@ -241,6 +241,37 @@ $upcoming = $countBetween(
 );
 $upcomingToday = $todayMap['pending'] + $todayMap['confirmed'];
 
+// برنامه روزهای بعد (فردا به بعد)
+$agendaTo = date('Y-m-d', strtotime($today . ' +' . max(7, $ahead) . ' days'));
+$agendaRows = $fetchAll(
+    "SELECT a.appt_date, a.start_time, a.status, a.duration_minutes, a.code,
+            c.name AS customer_name, c.phone, c.id AS customer_id, s.name AS service_name
+     FROM appointments a
+     JOIN customers c ON c.id = a.customer_id
+     JOIN services s ON s.id = a.service_id
+     WHERE a.appt_date > ? AND a.appt_date <= ?
+       AND a.status IN ('pending','confirmed','done','cancelled','rejected','no_show')
+     ORDER BY a.appt_date ASC, a.start_time ASC",
+    [$today, $agendaTo]
+);
+$agendaByDay = [];
+foreach ($agendaRows as $row) {
+    $agendaByDay[$row['appt_date']][] = $row;
+}
+$tomorrow = date('Y-m-d', strtotime($today . ' +1 day'));
+$dayAfter = date('Y-m-d', strtotime($today . ' +2 days'));
+
+$dayTitle = static function (string $date) use ($tomorrow, $dayAfter): string {
+    $base = persian_digits(Jalali::formatFromGregorianDate($date, true));
+    if ($date === $tomorrow) {
+        return 'فردا · ' . $base;
+    }
+    if ($date === $dayAfter) {
+        return 'پس‌فردا · ' . $base;
+    }
+    return $base;
+};
+
 $pct = static function (int $n, int $max): int {
     return (int) round(100 * $n / max(1, $max));
 };
@@ -282,6 +313,71 @@ render_admin_header('آمار');
     <div class="stat"><strong><?= e(persian_digits((string) $pendingResched)) ?></strong><span>درخواست جابه‌جایی</span></div>
     <div class="stat"><strong><?= e(persian_digits((string) $upcoming)) ?></strong><span>نوبت روزهای بعد</span></div>
   </div>
+</section>
+
+<section class="stats-section panel" id="upcoming-days">
+  <header class="stats-section__head">
+    <h2>برنامه روزهای بعد</h2>
+    <p class="muted">فردا تا <?= e(persian_digits((string) max(7, $ahead))) ?> روز آینده</p>
+  </header>
+
+  <?php if (!$agendaByDay): ?>
+    <p class="empty">برای روزهای بعد نوبتی ثبت نشده.</p>
+  <?php else: ?>
+    <div class="stats-day-chips">
+      <?php foreach ($agendaByDay as $dateKey => $dayAppts):
+        $activeCnt = 0;
+        foreach ($dayAppts as $a) {
+            if (in_array($a['status'], ['pending', 'confirmed'], true)) {
+                $activeCnt++;
+            }
+        }
+        $chipLabel = $dateKey === $tomorrow ? 'فردا' : ($dateKey === $dayAfter ? 'پس‌فردا' : persian_digits((string) (int) explode('-', Jalali::gregorianToJalaliYmd($dateKey))[2]));
+      ?>
+        <a class="stats-day-chip<?= $dateKey === $tomorrow ? ' is-tomorrow' : '' ?>" href="#day-<?= e($dateKey) ?>">
+          <strong><?= e($chipLabel) ?></strong>
+          <span><?= e(persian_digits((string) $activeCnt)) ?> فعال · <?= e(persian_digits((string) count($dayAppts))) ?> کل</span>
+        </a>
+      <?php endforeach; ?>
+    </div>
+
+    <?php foreach ($agendaByDay as $dateKey => $dayAppts):
+      $activeCnt = 0;
+      $mins = 0;
+      foreach ($dayAppts as $a) {
+          if (in_array($a['status'], ['pending', 'confirmed'], true)) {
+              $activeCnt++;
+              $mins += (int) $a['duration_minutes'];
+          }
+      }
+    ?>
+      <article class="stats-day" id="day-<?= e($dateKey) ?>">
+        <header class="stats-day__head">
+          <div>
+            <h3><?= e($dayTitle($dateKey)) ?></h3>
+            <p class="muted"><?= e(persian_digits((string) $activeCnt)) ?> نوبت فعال · <?= e(persian_digits((string) $mins)) ?> دقیقه</p>
+          </div>
+          <a class="btn btn-sm btn-ghost" href="<?= e(base_url('admin/index.php?view=day&day=' . urlencode($dateKey))) ?>">باز کردن روز</a>
+        </header>
+        <ul class="stats-day__list">
+          <?php foreach ($dayAppts as $a): ?>
+            <li class="stats-day__item">
+              <div class="stats-day__when">
+                <strong dir="ltr"><?= e(persian_digits(time_hm($a['start_time']))) ?></strong>
+                <span class="badge badge-<?= e($a['status']) ?>"><?= e(status_label($a['status'])) ?></span>
+              </div>
+              <div class="stats-day__body">
+                <strong><?= e($a['service_name']) ?></strong>
+                <a href="<?= e(base_url('admin/customer.php?id=' . (int) $a['customer_id'])) ?>"><?= e($a['customer_name']) ?></a>
+                <span class="muted" dir="ltr"><?= e($a['phone']) ?></span>
+                <span class="muted"><?= e(persian_digits((string) $a['duration_minutes'])) ?> دقیقه · <?= e($a['code']) ?></span>
+              </div>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      </article>
+    <?php endforeach; ?>
+  <?php endif; ?>
 </section>
 
 <section class="stats-section">
