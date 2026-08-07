@@ -1,0 +1,4 @@
+# جلوگیری از اجرای PHP در آپلودها
+<FilesMatch "\.php$">
+  Require all denied
+</FilesMatch>
