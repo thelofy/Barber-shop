@@ -175,12 +175,15 @@ $stmt->execute([$day]);
 $rows = $stmt->fetchAll();
 
 $resched = db()->query(
-    "SELECT r.*, a.code, c.name AS customer_name, c.phone
+    "SELECT r.*, a.code, a.appt_date AS old_date, a.start_time AS old_start_time,
+            a.duration_minutes AS old_duration, s.name AS service_name,
+            c.name AS customer_name, c.phone
      FROM reschedule_requests r
      JOIN appointments a ON a.id = r.appointment_id
+     JOIN services s ON s.id = a.service_id
      JOIN customers c ON c.id = a.customer_id
      WHERE r.status = 'pending'
-     ORDER BY r.created_at"
+     ORDER BY r.created_at DESC"
 )->fetchAll();
 
 $services = BookingService::activeServices();
@@ -203,16 +206,37 @@ render_admin_header('نوبت‌های روز');
   <div class="panel">
     <h2>درخواست‌های جابه‌جایی</h2>
     <?php foreach ($resched as $r): ?>
-      <div style="margin-bottom:0.75rem;padding-bottom:0.75rem;border-bottom:1px solid var(--line)">
-        <p><?= e($r['customer_name']) ?> (<?= e($r['phone']) ?>) — کد <?= e($r['code']) ?></p>
-        <p class="muted">به: <?= e(Jalali::formatFromGregorianDate($r['new_date'])) ?> ساعت <?= e(time_hm($r['new_start_time'])) ?></p>
+      <article class="resched-card">
+        <div class="resched-card__head">
+          <strong><?= e($r['customer_name']) ?></strong>
+          <span class="badge badge-pending">در انتظار بررسی</span>
+        </div>
+        <p class="muted"><?= e($r['phone']) ?> · <?= e($r['service_name']) ?> · کد <?= e($r['code']) ?></p>
+
+        <div class="resched-compare">
+          <div class="resched-box resched-box--old">
+            <span class="resched-box__label">نوبت فعلی</span>
+            <strong><?= e(persian_digits(Jalali::formatFromGregorianDate($r['old_date']))) ?></strong>
+            <span>ساعت <?= e(persian_digits(time_hm($r['old_start_time']))) ?></span>
+            <span class="muted">مدت <?= e(persian_digits((string) $r['old_duration'])) ?> دقیقه</span>
+          </div>
+          <div class="resched-arrow" aria-hidden="true">←</div>
+          <div class="resched-box resched-box--new">
+            <span class="resched-box__label">درخواست جدید</span>
+            <strong><?= e(persian_digits(Jalali::formatFromGregorianDate($r['new_date']))) ?></strong>
+            <span>ساعت <?= e(persian_digits(time_hm($r['new_start_time']))) ?></span>
+          </div>
+        </div>
+
+        <p class="resched-meta">ثبت درخواست: <?= e(format_datetime_fa($r['created_at'])) ?></p>
+
         <div class="actions-row">
           <form method="post">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="reschedule_decide">
             <input type="hidden" name="rid" value="<?= (int) $r['id'] ?>">
             <input type="hidden" name="decide" value="approve">
-            <button class="btn btn-sm btn-ok" type="submit">تایید</button>
+            <button class="btn btn-sm btn-ok" type="submit">تایید جابه‌جایی</button>
           </form>
           <form method="post">
             <?= csrf_field() ?>
@@ -222,7 +246,7 @@ render_admin_header('نوبت‌های روز');
             <button class="btn btn-sm btn-danger" type="submit">رد</button>
           </form>
         </div>
-      </div>
+      </article>
     <?php endforeach; ?>
   </div>
 <?php endif; ?>

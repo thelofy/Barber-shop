@@ -119,6 +119,19 @@ if ($phone) {
 }
 
 $bookable = BookingService::bookableDates();
+$pendingResched = [];
+if ($customer) {
+    $pr = db()->prepare(
+        "SELECT r.*, a.id AS appt_id
+         FROM reschedule_requests r
+         JOIN appointments a ON a.id = r.appointment_id
+         WHERE a.customer_id = ? AND r.status = 'pending'"
+    );
+    $pr->execute([(int) $customer['id']]);
+    foreach ($pr->fetchAll() as $row) {
+        $pendingResched[(int) $row['appt_id']] = $row;
+    }
+}
 render_header('نوبت‌های من', ['nav' => 'account', 'show_logout' => (bool) $phone]);
 ?>
 <header class="page-head">
@@ -161,7 +174,16 @@ render_header('نوبت‌های من', ['nav' => 'account', 'show_logout' => (b
         <p><?= e(persian_digits(Jalali::formatFromGregorianDate($a['appt_date']))) ?> — ساعت <?= e(persian_digits(time_hm($a['start_time']))) ?></p>
         <p class="muted">مدت <?= e(persian_digits((string) $a['duration_minutes'])) ?> دقیقه · کد <?= e($a['code']) ?></p>
 
-        <?php if (BookingService::canCustomerCancel($a)): ?>
+        <?php if (!empty($pendingResched[(int) $a['id']])):
+          $pr = $pendingResched[(int) $a['id']];
+        ?>
+          <div class="resched-pending">
+            <p><strong>درخواست جابه‌جایی در انتظار تایید</strong></p>
+            <p>نوبت فعلی: <?= e(persian_digits(Jalali::formatFromGregorianDate($a['appt_date']))) ?> — ساعت <?= e(persian_digits(time_hm($a['start_time']))) ?></p>
+            <p>درخواست جدید: <?= e(persian_digits(Jalali::formatFromGregorianDate($pr['new_date']))) ?> — ساعت <?= e(persian_digits(time_hm($pr['new_start_time']))) ?></p>
+            <p class="muted">ثبت‌شده در <?= e(format_datetime_fa($pr['created_at'])) ?></p>
+          </div>
+        <?php elseif (BookingService::canCustomerCancel($a)): ?>
           <div class="actions-row" style="margin-top:0.85rem">
             <form method="post" onsubmit="return confirm('نوبت لغو شود؟')">
               <?= csrf_field() ?>

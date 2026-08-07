@@ -110,6 +110,21 @@ function time_hm(string $time): string
     return substr($time, 0, 5);
 }
 
+/** نمایش تاریخ‌ساعت میلادی به صورت شمسی خوانا */
+function format_datetime_fa(?string $datetime): string
+{
+    if (!$datetime) {
+        return '—';
+    }
+    $ts = strtotime($datetime);
+    if ($ts === false) {
+        return persian_digits($datetime);
+    }
+    $date = date('Y-m-d', $ts);
+    $hm = date('H:i', $ts);
+    return persian_digits(Jalali::formatFromGregorianDate($date) . ' — ساعت ' . $hm);
+}
+
 function persian_digits(string $s): string
 {
     return strtr($s, ['0'=>'۰','1'=>'۱','2'=>'۲','3'=>'۳','4'=>'۴','5'=>'۵','6'=>'۶','7'=>'۷','8'=>'۸','9'=>'۹']);
