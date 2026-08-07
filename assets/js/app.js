@@ -84,4 +84,119 @@ document.addEventListener('DOMContentLoaded', () => {
     el.addEventListener('pointerleave', clear);
     el.addEventListener('pointercancel', clear);
   });
+
+  // Reschedule: load free slots for selected day
+  const toPersianDigits = (s) => String(s).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+
+  document.querySelectorAll('[data-reschedule]').forEach((box) => {
+    const dateSel = box.querySelector('[data-reschedule-date]');
+    const slotsEl = box.querySelector('[data-reschedule-slots]');
+    const timeInput = box.querySelector('[data-reschedule-time]');
+    const submitBtn = box.querySelector('[data-reschedule-submit]');
+    const slotsUrl = box.getAttribute('data-slots-url') || 'api/slots.php';
+    const apptId = box.getAttribute('data-appt-id') || '';
+    const duration = box.getAttribute('data-duration') || '60';
+    let loadSeq = 0;
+
+    const setSubmit = (enabled) => {
+      if (!submitBtn) return;
+      submitBtn.disabled = !enabled;
+      submitBtn.classList.toggle('is-disabled', !enabled);
+    };
+
+    const clearTime = () => {
+      if (timeInput) timeInput.value = '';
+      setSubmit(false);
+    };
+
+    const renderSlots = (slots) => {
+      if (!slotsEl) return;
+      slotsEl.innerHTML = '';
+      const free = (slots || []).filter((s) => s.available);
+      if (!free.length) {
+        const p = document.createElement('p');
+        p.className = 'empty';
+        p.style.gridColumn = '1 / -1';
+        p.style.padding = '0.6rem 0';
+        p.textContent = 'برای این روز ساعت خالی نیست.';
+        slotsEl.appendChild(p);
+        clearTime();
+        return;
+      }
+      free.forEach((s) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'slot-card';
+        btn.setAttribute('data-slot-value', s.start);
+        btn.setAttribute('aria-pressed', 'false');
+        btn.innerHTML =
+          '<span class="slot-card__time">' + toPersianDigits(s.start) + '</span>' +
+          '<span class="slot-card__hint">تا ' + toPersianDigits(s.end) + '</span>' +
+          '<span class="slot-card__check" aria-hidden="true">' +
+          '<svg viewBox="0 0 20 20" width="14" height="14" fill="none"><path d="M4.5 10.5l3.5 3.5 7.5-8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          '</span>';
+        btn.addEventListener('click', () => {
+          const already = btn.classList.contains('is-selected');
+          slotsEl.querySelectorAll('.slot-card').forEach((b) => {
+            b.classList.remove('is-selected');
+            b.setAttribute('aria-pressed', 'false');
+          });
+          if (already) {
+            clearTime();
+            return;
+          }
+          btn.classList.add('is-selected');
+          btn.setAttribute('aria-pressed', 'true');
+          if (timeInput) timeInput.value = s.start;
+          setSubmit(true);
+        });
+        slotsEl.appendChild(btn);
+      });
+      clearTime();
+    };
+
+    const loadSlots = async () => {
+      const date = dateSel ? dateSel.value : '';
+      clearTime();
+      if (!date) {
+        slotsEl.innerHTML = '<p class="empty" style="grid-column:1/-1;padding:0.6rem 0">اول روز را انتخاب کنید.</p>';
+        return;
+      }
+      const seq = ++loadSeq;
+      slotsEl.innerHTML = '<p class="muted" style="grid-column:1/-1;padding:0.6rem 0;text-align:center">در حال بارگذاری ساعت‌ها…</p>';
+      try {
+        const url = new URL(slotsUrl, window.location.origin);
+        url.searchParams.set('date', date);
+        url.searchParams.set('duration', duration);
+        if (apptId) url.searchParams.set('ignore', apptId);
+        const res = await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+        const data = await res.json();
+        if (seq !== loadSeq) return;
+        if (!data.ok) {
+          slotsEl.innerHTML = '<p class="empty" style="grid-column:1/-1">خطا در دریافت ساعت‌ها.</p>';
+          return;
+        }
+        renderSlots(data.slots || []);
+      } catch (err) {
+        if (seq !== loadSeq) return;
+        slotsEl.innerHTML = '<p class="empty" style="grid-column:1/-1">ارتباط برقرار نشد. دوباره تلاش کنید.</p>';
+      }
+    };
+
+    if (dateSel) {
+      dateSel.addEventListener('change', loadSlots);
+    }
+    box.addEventListener('toggle', () => {
+      if (box.open && dateSel && dateSel.value) loadSlots();
+    });
+    const form = box.querySelector('.reschedule-form');
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        if (!timeInput || !timeInput.value) {
+          e.preventDefault();
+          alert('لطفاً یک ساعت خالی انتخاب کنید.');
+        }
+      });
+    }
+  });
 });

@@ -65,6 +65,21 @@ if (is_post()) {
             flash('error', 'امکان جابه‌جایی این نوبت نیست.');
             redirect('account.php');
         }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $newDate) || !preg_match('/^\d{2}:\d{2}:\d{2}$/', $newTime)) {
+            flash('error', 'تاریخ یا ساعت جدید معتبر نیست.');
+            redirect('account.php');
+        }
+        $duration = (int) $appt['duration_minutes'];
+        if (!BookingService::isSlotFree($newDate, $newTime, $duration, $id)) {
+            flash('error', 'این ساعت خالی نیست. لطفاً یکی از ساعت‌های آزاد را انتخاب کنید.');
+            redirect('account.php');
+        }
+        $minHours = setting_int('min_hours_before_book', 2);
+        $startTs = strtotime($newDate . ' ' . $newTime);
+        if ($startTs === false || $startTs < time() + ($minHours * 3600)) {
+            flash('error', 'این ساعت دیگر قابل رزرو نیست.');
+            redirect('account.php');
+        }
         // فقط یک درخواست باز
         $chk = db()->prepare("SELECT id FROM reschedule_requests WHERE appointment_id = ? AND status = 'pending'");
         $chk->execute([$id]);
@@ -152,23 +167,31 @@ render_header('نوبت‌های من', ['nav' => 'account']);
               <button class="btn btn-sm btn-danger" type="submit">لغو نوبت</button>
             </form>
           </div>
-          <details style="margin-top:0.75rem">
+          <details class="reschedule" style="margin-top:0.75rem" data-reschedule
+            data-appt-id="<?= (int) $a['id'] ?>"
+            data-duration="<?= (int) $a['duration_minutes'] ?>"
+            data-slots-url="<?= e(base_url('api/slots.php')) ?>">
             <summary class="muted" style="cursor:pointer">درخواست جابه‌جایی</summary>
-            <form method="post" class="form-grid" style="margin-top:0.75rem">
+            <form method="post" class="form-grid reschedule-form" style="margin-top:0.75rem">
               <?= csrf_field() ?>
               <input type="hidden" name="action" value="reschedule">
               <input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
+              <input type="hidden" name="new_time" value="" data-reschedule-time>
               <label>روز جدید
-                <select name="new_date" required>
+                <select name="new_date" data-reschedule-date required>
+                  <option value="">انتخاب روز…</option>
                   <?php foreach ($bookable as $d): ?>
-                    <option value="<?= e($d['gregorian']) ?>"><?= e($d['label']) ?></option>
+                    <option value="<?= e($d['gregorian']) ?>"><?= e(persian_digits($d['label'])) ?></option>
                   <?php endforeach; ?>
                 </select>
               </label>
-              <label>ساعت جدید
-                <input type="time" name="new_time" required step="3600">
-              </label>
-              <button class="btn btn-sm" type="submit">ارسال درخواست</button>
+              <div>
+                <div class="muted" style="margin-bottom:0.45rem;font-weight:600">ساعت خالی را انتخاب کنید</div>
+                <div class="slot-grid reschedule-slots" data-reschedule-slots>
+                  <p class="empty" style="grid-column:1/-1;padding:0.6rem 0">اول روز را انتخاب کنید.</p>
+                </div>
+              </div>
+              <button class="btn btn-sm is-disabled" type="submit" data-reschedule-submit disabled>ارسال درخواست</button>
             </form>
           </details>
         <?php elseif (in_array($a['status'], ['pending', 'confirmed'], true)): ?>

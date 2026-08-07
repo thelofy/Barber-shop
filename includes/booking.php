@@ -68,7 +68,7 @@ final class BookingService
         return $out;
     }
 
-    public static function slotsForDate(string $gregorianDate, ?int $durationMinutes = null): array
+    public static function slotsForDate(string $gregorianDate, ?int $durationMinutes = null, ?int $ignoreApptId = null): array
     {
         $durationMinutes = $durationMinutes ?? setting_int('default_slot_minutes', 60);
         $ts = strtotime($gregorianDate . ' 12:00:00');
@@ -88,7 +88,7 @@ final class BookingService
             return [];
         }
 
-        $busy = self::busyIntervals($gregorianDate);
+        $busy = self::busyIntervals($gregorianDate, $ignoreApptId);
         $blocked = self::blockedIntervals($gregorianDate);
         $slotSec = $durationMinutes * 60;
         $slots = [];
@@ -123,13 +123,17 @@ final class BookingService
         return $slots;
     }
 
-    public static function busyIntervals(string $date): array
+    public static function busyIntervals(string $date, ?int $ignoreApptId = null): array
     {
-        $stmt = db()->prepare(
-            "SELECT start_time, duration_minutes FROM appointments
-             WHERE appt_date = ? AND status IN ('pending','confirmed')"
-        );
-        $stmt->execute([$date]);
+        $sql = "SELECT start_time, duration_minutes FROM appointments
+             WHERE appt_date = ? AND status IN ('pending','confirmed')";
+        $params = [$date];
+        if ($ignoreApptId) {
+            $sql .= ' AND id <> ?';
+            $params[] = $ignoreApptId;
+        }
+        $stmt = db()->prepare($sql);
+        $stmt->execute($params);
         $out = [];
         foreach ($stmt->fetchAll() as $row) {
             $start = $row['start_time'];
