@@ -1475,9 +1475,80 @@ body.is-admin-menu-open { overflow: hidden; }
   animation: fadeIn 0.25s var(--smooth);
 }
 .admin-menu-backdrop[hidden] { display: none !important; }
-.admin-main { color: var(--label); }
-
-.resched-card {
+.view-tabs {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  margin: 0 0 0.9rem;
+  padding: 0.35rem;
+  border-radius: var(--radius-control);
+  background: var(--lg-fill);
+  border: 0.5px solid var(--lg-stroke);
+  backdrop-filter: var(--lg-blur-sm);
+  -webkit-backdrop-filter: var(--lg-blur-sm);
+  box-shadow: var(--lg-shadow);
+}
+.view-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.7rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 16px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-align: center;
+  transition: background 0.25s var(--smooth), color 0.25s var(--smooth), transform 0.25s var(--spring);
+}
+.view-tab:hover { background: rgba(255, 255, 255, 0.55); color: var(--label); }
+.view-tab.is-active {
+  background: var(--accent-fill);
+  color: #faf7f2;
+  box-shadow: 0 8px 18px rgba(48, 40, 34, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.day-switch {
+  margin-bottom: 0.9rem;
+}
+.day-switch__nav {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+.day-switch__label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  text-align: center;
+}
+.day-switch__label strong {
+  font-size: 0.95rem;
+  letter-spacing: -0.02em;
+}
+.day-switch__jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: end;
+}
+.day-switch__jump label {
+  flex: 1 1 10rem;
+  margin: 0;
+}
+.appt-day-heading {
+  margin: 1.1rem 0 0.55rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--label);
+  letter-spacing: -0.02em;
+}
+.appt-day-heading:first-of-type { margin-top: 0.35rem; }
   position: relative;
   z-index: 1;
   margin-top: 0.85rem;

@@ -2,15 +2,56 @@
 require __DIR__ . '/../includes/bootstrap.php';
 require_admin();
 
-$day = $_GET['day'] ?? date('Y-m-d');
+$view = $_GET['view'] ?? 'day';
+if (!in_array($view, ['day', 'all'], true)) {
+    $view = 'day';
+}
+
+$today = date('Y-m-d');
+$day = $_GET['day'] ?? $today;
 if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $day)) {
-    $day = date('Y-m-d');
+    $day = $today;
+}
+
+$statusFilter = $_GET['status'] ?? '';
+$allowedStatuses = ['pending', 'confirmed', 'done', 'cancelled', 'rejected', 'no_show'];
+if ($statusFilter !== '' && !in_array($statusFilter, $allowedStatuses, true)) {
+    $statusFilter = '';
+}
+
+function admin_appts_url(string $view, string $day, string $status = ''): string
+{
+    $q = ['view' => $view];
+    if ($view === 'day') {
+        $q['day'] = $day;
+    }
+    if ($status !== '') {
+        $q['status'] = $status;
+    }
+    return 'admin/index.php?' . http_build_query($q);
+}
+
+function admin_appts_redirect(string $view, string $day, string $status = ''): never
+{
+    redirect(admin_appts_url($view, $day, $status));
 }
 
 if (is_post()) {
     verify_csrf();
     $action = $_POST['action'] ?? '';
     $id = (int) ($_POST['id'] ?? 0);
+    $returnView = $_POST['return_view'] ?? $view;
+    if (!in_array($returnView, ['day', 'all'], true)) {
+        $returnView = 'day';
+    }
+    $returnDay = $_POST['return_day'] ?? $day;
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $returnDay)) {
+        $returnDay = $today;
+    }
+    $returnStatus = $_POST['return_status'] ?? $statusFilter;
+    if ($returnStatus !== '' && !in_array($returnStatus, $allowedStatuses, true)) {
+        $returnStatus = '';
+    }
 
     $stmt = db()->prepare(
         'SELECT a.*, c.phone, c.name AS customer_name, s.name AS service_name
@@ -27,26 +68,26 @@ if (is_post()) {
         $appt['status'] = 'confirmed';
         Sms::send($appt['phone'], Sms::confirmedMessage($appt, ['name' => $appt['customer_name']], $appt['service_name']), 'confirmed');
         flash('ok', 'نوبت تایید و پیامک ارسال شد.');
-        redirect('admin/index.php?day=' . urlencode($appt['appt_date']));
+        admin_appts_redirect($returnView, $returnView === 'day' ? $appt['appt_date'] : $returnDay, $returnStatus);
     }
 
     if ($action === 'reject' && $appt) {
         db()->prepare("UPDATE appointments SET status = 'rejected' WHERE id = ?")->execute([$id]);
         Sms::send($appt['phone'], 'متأسفانه نوبت شما تایید نشد. لطفاً زمان دیگری رزرو کنید.', 'rejected');
         flash('ok', 'نوبت رد شد.');
-        redirect('admin/index.php?day=' . urlencode($appt['appt_date']));
+        admin_appts_redirect($returnView, $returnView === 'day' ? $appt['appt_date'] : $returnDay, $returnStatus);
     }
 
     if ($action === 'done' && $appt) {
         db()->prepare("UPDATE appointments SET status = 'done' WHERE id = ?")->execute([$id]);
         flash('ok', 'انجام‌شده ثبت شد.');
-        redirect('admin/index.php?day=' . urlencode($appt['appt_date']));
+        admin_appts_redirect($returnView, $returnView === 'day' ? $appt['appt_date'] : $returnDay, $returnStatus);
     }
 
     if ($action === 'no_show' && $appt) {
         db()->prepare("UPDATE appointments SET status = 'no_show' WHERE id = ?")->execute([$id]);
         flash('ok', 'حاضر نشد ثبت شد.');
-        redirect('admin/index.php?day=' . urlencode($appt['appt_date']));
+        admin_appts_redirect($returnView, $returnView === 'day' ? $appt['appt_date'] : $returnDay, $returnStatus);
     }
 
     if ($action === 'cancel' && $appt) {
@@ -55,7 +96,7 @@ if (is_post()) {
         Sms::send($appt['phone'], 'نوبت شما لغو شد. در صورت نیاز دوباره رزرو کنید.', 'admin_cancel');
         BookingService::notifyWaitlistOnCancel($date);
         flash('ok', 'نوبت لغو و لیست انتظار مطلع شد.');
-        redirect('admin/index.php?day=' . urlencode($date));
+        admin_appts_redirect($returnView, $returnView === 'day' ? $date : $returnDay, $returnStatus);
     }
 
     if ($action === 'move' && $appt) {
@@ -67,7 +108,7 @@ if (is_post()) {
         }
         if (!BookingService::isSlotFree($newDate, $newTime, $newDur, $id)) {
             flash('error', 'بازه جدید تداخل دارد.');
-            redirect('admin/index.php?day=' . urlencode($day));
+            admin_appts_redirect($returnView, $returnDay, $returnStatus);
         }
         db()->prepare(
             'UPDATE appointments SET appt_date = ?, start_time = ?, duration_minutes = ? WHERE id = ?'
@@ -79,18 +120,18 @@ if (is_post()) {
         }
         Sms::send($appt['phone'], $msg, 'moved');
         flash('ok', 'نوبت جابه‌جا شد.');
-        redirect('admin/index.php?day=' . urlencode($newDate));
+        admin_appts_redirect($returnView, $returnView === 'day' ? $newDate : $returnDay, $returnStatus);
     }
 
     if ($action === 'duration' && $appt) {
         $newDur = max(15, (int) ($_POST['duration'] ?? 60));
         if (!BookingService::isSlotFree($appt['appt_date'], $appt['start_time'], $newDur, $id)) {
             flash('error', 'مدت جدید با نوبت دیگر تداخل دارد.');
-            redirect('admin/index.php?day=' . urlencode($day));
+            admin_appts_redirect($returnView, $returnDay, $returnStatus);
         }
         db()->prepare('UPDATE appointments SET duration_minutes = ? WHERE id = ?')->execute([$newDur, $id]);
         flash('ok', 'مدت نوبت به‌روز شد.');
-        redirect('admin/index.php?day=' . urlencode($appt['appt_date']));
+        admin_appts_redirect($returnView, $returnView === 'day' ? $appt['appt_date'] : $returnDay, $returnStatus);
     }
 
     if ($action === 'reschedule_decide') {
@@ -106,13 +147,12 @@ if (is_post()) {
         $r->execute([$rid]);
         $req = $r->fetch();
         if ($req && $decide === 'approve') {
-            $dur = (int) ($req['new_duration_minutes'] ?: 60);
             $a = db()->prepare('SELECT duration_minutes FROM appointments WHERE id = ?');
             $a->execute([$req['appt_id']]);
             $dur = (int) ($a->fetch()['duration_minutes'] ?? 60);
             if (!BookingService::isSlotFree($req['new_date'], $req['new_start_time'], $dur, (int) $req['appt_id'])) {
                 flash('error', 'بازه درخواستی آزاد نیست.');
-                redirect('admin/index.php?day=' . urlencode($day));
+                admin_appts_redirect($returnView, $returnDay, $returnStatus);
             }
             db()->prepare('UPDATE appointments SET appt_date = ?, start_time = ? WHERE id = ?')
                 ->execute([$req['new_date'], $req['new_start_time'], $req['appt_id']]);
@@ -124,7 +164,7 @@ if (is_post()) {
             Sms::send($req['phone'], 'درخواست جابه‌جایی نوبت رد شد.', 'reschedule_no');
             flash('ok', 'جابه‌جایی رد شد.');
         }
-        redirect('admin/index.php?day=' . urlencode($day));
+        admin_appts_redirect($returnView, $returnDay, $returnStatus);
     }
 
     if ($action === 'quick_book') {
@@ -139,7 +179,7 @@ if (is_post()) {
         }
         if (!$phone || $name === '' || !$serviceId) {
             flash('error', 'اطلاعات ناقص است.');
-            redirect('admin/index.php?day=' . urlencode($day));
+            admin_appts_redirect('day', $day);
         }
         $cid = BookingService::findOrCreateCustomer($phone, $name);
         if ($vip) {
@@ -148,7 +188,7 @@ if (is_post()) {
         $result = BookingService::createAppointment($cid, $serviceId, $date, $time);
         if (!$result['ok']) {
             flash('error', $result['error']);
-            redirect('admin/index.php?day=' . urlencode($day));
+            admin_appts_redirect('day', $day);
         }
         db()->prepare("UPDATE appointments SET status = 'confirmed' WHERE id = ?")->execute([$result['id']]);
         $svc = db()->prepare('SELECT name FROM services WHERE id = ?');
@@ -159,20 +199,31 @@ if (is_post()) {
         $full = $apptRow->fetch();
         Sms::send($phone, Sms::confirmedMessage($full, ['name' => $name], $svcName), 'quick_book');
         flash('ok', 'نوبت سریع ثبت و تایید شد.');
-        redirect('admin/index.php?day=' . urlencode($date));
+        admin_appts_redirect('day', $date);
     }
 }
 
-$stmt = db()->prepare(
-    'SELECT a.*, c.name AS customer_name, c.phone, c.is_vip, c.id AS customer_id, s.name AS service_name
+$baseSelect = 'SELECT a.*, c.name AS customer_name, c.phone, c.is_vip, c.id AS customer_id, s.name AS service_name
      FROM appointments a
      JOIN customers c ON c.id = a.customer_id
-     JOIN services s ON s.id = a.service_id
-     WHERE a.appt_date = ?
-     ORDER BY a.start_time'
-);
-$stmt->execute([$day]);
-$rows = $stmt->fetchAll();
+     JOIN services s ON s.id = a.service_id';
+
+if ($view === 'all') {
+    $sql = $baseSelect;
+    $params = [];
+    if ($statusFilter !== '') {
+        $sql .= ' WHERE a.status = ?';
+        $params[] = $statusFilter;
+    }
+    $sql .= ' ORDER BY a.appt_date DESC, a.start_time DESC LIMIT 300';
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+    $rows = $stmt->fetchAll();
+} else {
+    $stmt = db()->prepare($baseSelect . ' WHERE a.appt_date = ? ORDER BY a.start_time');
+    $stmt->execute([$day]);
+    $rows = $stmt->fetchAll();
+}
 
 $resched = db()->query(
     "SELECT r.*, a.code, a.appt_date AS old_date, a.start_time AS old_start_time,
@@ -189,18 +240,60 @@ $resched = db()->query(
 $services = BookingService::activeServices();
 $prev = date('Y-m-d', strtotime($day . ' -1 day'));
 $next = date('Y-m-d', strtotime($day . ' +1 day'));
+$pageTitle = $view === 'all' ? 'همه نوبت‌ها' : 'نوبت‌های روز';
 
-render_admin_header('نوبت‌های روز');
+render_admin_header($pageTitle);
+
+$returnFields = static function () use ($view, $day, $statusFilter): void {
+    echo '<input type="hidden" name="return_view" value="' . e($view) . '">';
+    echo '<input type="hidden" name="return_day" value="' . e($day) . '">';
+    if ($statusFilter !== '') {
+        echo '<input type="hidden" name="return_status" value="' . e($statusFilter) . '">';
+    }
+};
 ?>
-<div class="actions-row" style="margin-bottom:1rem;align-items:center">
-  <a class="btn btn-ghost btn-sm" href="?day=<?= e($prev) ?>">روز قبل</a>
-  <strong><?= e(Jalali::formatFromGregorianDate($day)) ?></strong>
-  <a class="btn btn-ghost btn-sm" href="?day=<?= e($next) ?>">روز بعد</a>
-  <form method="get" style="display:flex;gap:0.4rem;margin-right:auto">
-    <input type="date" name="day" value="<?= e($day) ?>">
+<nav class="view-tabs" aria-label="نمای نوبت‌ها">
+  <a class="view-tab<?= $view === 'day' ? ' is-active' : '' ?>" href="<?= e(base_url(admin_appts_url('day', $today))) ?>">نوبت‌های امروز</a>
+  <a class="view-tab<?= $view === 'all' ? ' is-active' : '' ?>" href="<?= e(base_url(admin_appts_url('all', $today))) ?>">همه نوبت‌ها</a>
+</nav>
+
+<?php if ($view === 'day'): ?>
+<div class="day-switch panel">
+  <div class="day-switch__nav">
+    <a class="btn btn-ghost btn-sm" href="<?= e(base_url(admin_appts_url('day', $prev))) ?>">روز قبل</a>
+    <div class="day-switch__label">
+      <strong><?= e(persian_digits(Jalali::formatFromGregorianDate($day))) ?></strong>
+      <?php if ($day === $today): ?><span class="badge badge-confirmed">امروز</span><?php endif; ?>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="<?= e(base_url(admin_appts_url('day', $next))) ?>">روز بعد</a>
+  </div>
+  <form method="get" class="day-switch__jump">
+    <input type="hidden" name="view" value="day">
+    <label>رفتن به روز
+      <input type="date" name="day" value="<?= e($day) ?>">
+    </label>
     <button class="btn btn-sm" type="submit">برو</button>
+    <?php if ($day !== $today): ?>
+      <a class="btn btn-sm btn-ghost" href="<?= e(base_url(admin_appts_url('day', $today))) ?>">برو به امروز</a>
+    <?php endif; ?>
   </form>
 </div>
+<?php else: ?>
+<div class="panel day-switch">
+  <form method="get" class="day-switch__jump">
+    <input type="hidden" name="view" value="all">
+    <label>فیلتر وضعیت
+      <select name="status" onchange="this.form.submit()">
+        <option value="">همه وضعیت‌ها</option>
+        <?php foreach ($allowedStatuses as $st): ?>
+          <option value="<?= e($st) ?>"<?= $statusFilter === $st ? ' selected' : '' ?>><?= e(status_label($st)) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+  </form>
+  <p class="muted" style="margin:0.55rem 0 0">تا ۳۰۰ نوبت اخیر نمایش داده می‌شود.</p>
+</div>
+<?php endif; ?>
 
 <?php if ($resched): ?>
   <div class="panel">
@@ -233,6 +326,7 @@ render_admin_header('نوبت‌های روز');
         <div class="actions-row">
           <form method="post">
             <?= csrf_field() ?>
+            <?php $returnFields(); ?>
             <input type="hidden" name="action" value="reschedule_decide">
             <input type="hidden" name="rid" value="<?= (int) $r['id'] ?>">
             <input type="hidden" name="decide" value="approve">
@@ -240,6 +334,7 @@ render_admin_header('نوبت‌های روز');
           </form>
           <form method="post">
             <?= csrf_field() ?>
+            <?php $returnFields(); ?>
             <input type="hidden" name="action" value="reschedule_decide">
             <input type="hidden" name="rid" value="<?= (int) $r['id'] ?>">
             <input type="hidden" name="decide" value="reject">
@@ -252,12 +347,24 @@ render_admin_header('نوبت‌های روز');
 <?php endif; ?>
 
 <?php if (!$rows): ?>
-  <p class="empty">نوبتی برای این روز نیست.</p>
+  <p class="empty"><?= $view === 'all' ? 'نوبتی ثبت نشده.' : 'نوبتی برای این روز نیست.' ?></p>
 <?php else: ?>
-  <?php foreach ($rows as $a): ?>
+  <?php
+    $lastDate = null;
+    foreach ($rows as $a):
+      if ($view === 'all' && $lastDate !== $a['appt_date']):
+        $lastDate = $a['appt_date'];
+  ?>
+    <h2 class="appt-day-heading"><?= e(persian_digits(Jalali::formatFromGregorianDate($a['appt_date']))) ?><?= $a['appt_date'] === $today ? ' · امروز' : '' ?></h2>
+  <?php endif; ?>
     <article class="panel">
       <div class="actions-row" style="justify-content:space-between">
-        <strong><?= e(persian_digits(time_hm($a['start_time']))) ?> · <?= e($a['service_name']) ?></strong>
+        <strong>
+          <?= e(persian_digits(time_hm($a['start_time']))) ?> · <?= e($a['service_name']) ?>
+          <?php if ($view === 'all'): ?>
+            <span class="muted" style="font-weight:600"> · <?= e(persian_digits(Jalali::formatFromGregorianDate($a['appt_date'], false))) ?></span>
+          <?php endif; ?>
+        </strong>
         <span class="badge badge-<?= e($a['status']) ?>"><?= e(status_label($a['status'])) ?></span>
       </div>
       <p>
@@ -269,13 +376,13 @@ render_admin_header('نوبت‌های روز');
       <p class="muted">مدت <?= e(persian_digits((string) $a['duration_minutes'])) ?> دقیقه · کد <?= e($a['code']) ?></p>
       <div class="actions-row" style="margin-top:0.75rem">
         <?php if ($a['status'] === 'pending'): ?>
-          <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="confirm"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>"><button class="btn btn-sm btn-ok" type="submit">تایید</button></form>
-          <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="reject"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>"><button class="btn btn-sm btn-danger" type="submit">رد</button></form>
+          <form method="post"><?= csrf_field() ?><?php $returnFields(); ?><input type="hidden" name="action" value="confirm"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>"><button class="btn btn-sm btn-ok" type="submit">تایید</button></form>
+          <form method="post"><?= csrf_field() ?><?php $returnFields(); ?><input type="hidden" name="action" value="reject"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>"><button class="btn btn-sm btn-danger" type="submit">رد</button></form>
         <?php endif; ?>
         <?php if (in_array($a['status'], ['confirmed', 'pending'], true)): ?>
-          <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="done"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>"><button class="btn btn-sm" type="submit">انجام شد</button></form>
-          <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="no_show"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>"><button class="btn btn-sm btn-ghost" type="submit">حاضر نشد</button></form>
-          <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="cancel"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>"><button class="btn btn-sm btn-danger" type="submit">لغو</button></form>
+          <form method="post"><?= csrf_field() ?><?php $returnFields(); ?><input type="hidden" name="action" value="done"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>"><button class="btn btn-sm" type="submit">انجام شد</button></form>
+          <form method="post"><?= csrf_field() ?><?php $returnFields(); ?><input type="hidden" name="action" value="no_show"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>"><button class="btn btn-sm btn-ghost" type="submit">حاضر نشد</button></form>
+          <form method="post"><?= csrf_field() ?><?php $returnFields(); ?><input type="hidden" name="action" value="cancel"><input type="hidden" name="id" value="<?= (int) $a['id'] ?>"><button class="btn btn-sm btn-danger" type="submit">لغو</button></form>
         <?php endif; ?>
       </div>
       <?php if (in_array($a['status'], ['pending', 'confirmed'], true)): ?>
@@ -283,6 +390,7 @@ render_admin_header('نوبت‌های روز');
           <summary class="muted" style="cursor:pointer">تغییر مدت / جابه‌جایی</summary>
           <form method="post" class="form-grid" style="margin-top:0.75rem">
             <?= csrf_field() ?>
+            <?php $returnFields(); ?>
             <input type="hidden" name="action" value="duration">
             <input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
             <label>مدت (دقیقه)
@@ -292,6 +400,7 @@ render_admin_header('نوبت‌های روز');
           </form>
           <form method="post" class="form-grid" style="margin-top:0.75rem">
             <?= csrf_field() ?>
+            <?php $returnFields(); ?>
             <input type="hidden" name="action" value="move">
             <input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
             <label>تاریخ جدید<input type="date" name="new_date" value="<?= e($a['appt_date']) ?>" required></label>
@@ -305,6 +414,7 @@ render_admin_header('نوبت‌های روز');
   <?php endforeach; ?>
 <?php endif; ?>
 
+<?php if ($view === 'day'): ?>
 <div class="panel" style="margin-top:1.5rem">
   <h2>ثبت سریع نوبت (مشتری ثابت / VIP)</h2>
   <form method="post" class="form-grid">
@@ -324,7 +434,8 @@ render_admin_header('نوبت‌های روز');
     <label style="display:flex;align-items:center;gap:0.5rem;flex-direction:row">
       <input type="checkbox" name="is_vip" value="1"> VIP
     </label>
-    <button class="btn" type="submit">ثبت و تایید</button>
+    <button class="btn" type="submit">ثبت و تایید برای <?= e(persian_digits(Jalali::formatFromGregorianDate($day, false))) ?></button>
   </form>
 </div>
+<?php endif; ?>
 <?php render_admin_footer(); ?>
