@@ -6,7 +6,11 @@ function render_header(string $title, array $opts = []): void
     $pageTitle = $title === '' ? $shop : $title . ' · ' . $shop;
     $bodyClass = $opts['body_class'] ?? '';
     $nav = $opts['nav'] ?? '';
+    $isHome = str_contains($bodyClass, 'home');
+    $GLOBALS['aron_hide_footer'] = !empty($opts['hide_footer']);
     $flash = take_flash();
+    $headerClass = $isHome ? 'site-header site-header--home' : 'site-header';
+    $mainClass = $isHome ? 'main main--home' : 'main';
     ?>
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
@@ -18,19 +22,19 @@ function render_header(string $title, array $opts = []): void
   <title><?= e($pageTitle) ?></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=ios26lg')) ?>">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=lg-home1')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
-  <div class="noise" aria-hidden="true"></div>
-  <header class="site-header">
+  <?php if (!$isHome): ?><div class="noise" aria-hidden="true"></div><?php endif; ?>
+  <header class="<?= e($headerClass) ?>">
     <a class="brand" href="<?= e(base_url('index.php')) ?>">ARON</a>
     <nav class="nav">
       <a class="<?= $nav === 'book' ? 'is-active' : '' ?>" href="<?= e(base_url('book.php')) ?>">رزرو نوبت</a>
       <a class="<?= $nav === 'account' ? 'is-active' : '' ?>" href="<?= e(base_url('account.php')) ?>">نوبت‌های من</a>
     </nav>
   </header>
-  <main class="main">
+  <main class="<?= e($mainClass) ?>">
 <?php if ($flash): ?>
     <div class="flash flash-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
 <?php endif;
@@ -41,18 +45,21 @@ function render_footer(): void
     $phone = setting('shop_phone', '');
     $address = setting('shop_address', '');
     $maps = setting('shop_maps_url', '');
+    $hideFooter = !empty($GLOBALS['aron_hide_footer']);
     ?>
   </main>
+  <?php if (!$hideFooter): ?>
   <footer class="site-footer">
     <div class="footer-brand">ARON</div>
     <?php if ($address): ?><p><?= e($address) ?></p><?php endif; ?>
     <?php if ($phone): ?><p><a href="tel:<?= e($phone) ?>"><?= e(persian_digits($phone)) ?></a></p><?php endif; ?>
     <?php if ($maps): ?><p><a class="maps-link" href="<?= e($maps) ?>" target="_blank" rel="noopener">مسیریابی روی نقشه</a></p><?php endif; ?>
   </footer>
+  <?php endif; ?>
   <script>
     window.ARON_BOOK_BASE = <?= json_encode(rtrim(base_url('book.php'), '/'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
   </script>
-  <script src="<?= e(base_url('assets/js/app.js?v=ios26lg')) ?>"></script>
+  <script src="<?= e(base_url('assets/js/app.js?v=lg-home1')) ?>"></script>
 </body>
 </html>
 <?php
