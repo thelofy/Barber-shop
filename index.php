@@ -24,6 +24,9 @@ render_header('', ['body_class' => 'home', 'hide_footer' => true]);
   <div class="hero-stage">
     <div class="hero-panel">
       <h1 class="hero-brand">ARON</h1>
+      <div class="hero-ig">
+        <?php render_instagram_badge('chip'); ?>
+      </div>
       <p class="hero-lead">آرایشگاه مردانه — نوبت آنلاین بگیر، بدون تماس اضافه.</p>
       <div class="hero-actions">
         <a class="btn btn-amber" href="<?= e(base_url('book.php')) ?>">رزرو نوبت</a>

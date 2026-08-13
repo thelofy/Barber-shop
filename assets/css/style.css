@@ -286,7 +286,12 @@ body.home {
 }
 body.home .site-header--home {
   width: min(var(--phone-w), calc(100% - 1.5rem));
+  flex-direction: column;
   justify-content: center;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: auto;
+  padding: 0.35rem 0.5rem 0.15rem;
   background: transparent;
   border-color: transparent;
   box-shadow: none;
@@ -298,6 +303,11 @@ body.home .site-header--home::before { display: none; }
 body.home .site-header--home .brand {
   color: #fff;
   text-shadow: 0 1px 18px rgba(0, 0, 0, 0.45);
+}
+.site-header__ig {
+  display: flex;
+  justify-content: center;
+  width: 100%;
 }
 body.home .site-header--home .nav a {
   color: rgba(255, 255, 255, 0.88);
@@ -400,10 +410,17 @@ body.home .site-header--home .nav a.is-active {
   letter-spacing: 0.2em;
   line-height: 0.95;
   text-transform: uppercase;
-  margin: 0 0 0.85rem;
+  margin: 0 0 0.75rem;
   color: #fffaf3;
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.4);
   animation: none;
+}
+.hero-ig {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-start;
+  margin: 0 0 0.85rem;
 }
 .hero-lead {
   position: relative;
@@ -416,6 +433,149 @@ body.home .site-header--home .nav a.is-active {
   line-height: 1.7;
   letter-spacing: -0.01em;
   animation: none;
+}
+
+/* ─── Instagram glass badges ─── */
+.ig-glass-badge {
+  --ig-accent: #dc2743;
+  position: relative;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 9999px;
+  text-decoration: none;
+  color: #fffaf3;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  transition: background 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.ig-glass-badge:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(220, 39, 67, 0.4);
+  box-shadow: 0 0 20px rgba(220, 39, 67, 0.25);
+  transform: translateY(-2px);
+  color: #fff;
+}
+.ig-glass-badge:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.ig-glass-badge__icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.ig-glass-badge__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.05rem;
+  line-height: 1.25;
+  min-width: 0;
+}
+.ig-glass-badge__label {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: #fffaf3;
+  white-space: nowrap;
+}
+.ig-glass-badge__handle {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: rgba(255, 250, 242, 0.62);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.ig-glass-badge__live {
+  position: relative;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+}
+.ig-glass-badge__dot {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #5ee08a 0%, #3d7a52 100%);
+  box-shadow: 0 0 6px rgba(94, 224, 138, 0.55);
+}
+.ig-glass-badge__ping {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: rgba(94, 224, 138, 0.45);
+  animation: igPulse 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes igPulse {
+  0% { transform: scale(0.85); opacity: 0.7; }
+  70% { transform: scale(2.1); opacity: 0; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+/* Compact header floating pill */
+.ig-glass-badge--float {
+  max-width: 100%;
+  padding: 0.45rem 0.95rem 0.45rem 0.75rem;
+  background: rgba(18, 14, 12, 0.42);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.ig-glass-badge--float .ig-glass-badge__label {
+  font-size: 0.76rem;
+}
+
+/* Hero chip — secondary social proof, never competes with رزرو نوبت */
+.ig-glass-badge--chip {
+  min-height: 36px;
+  padding: 0.35rem 0.75rem 0.35rem 0.55rem;
+  gap: 0.4rem;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+}
+.ig-glass-badge--chip .ig-glass-badge__icon {
+  width: 16px;
+  height: 16px;
+}
+.ig-glass-badge--chip .ig-glass-badge__label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  direction: ltr;
+}
+.ig-glass-badge--chip .ig-glass-badge__live {
+  width: 6px;
+  height: 6px;
+}
+.ig-glass-badge--chip .ig-glass-badge__ping {
+  inset: -2px;
+}
+
+@media (max-width: 400px) {
+  .ig-glass-badge--float {
+    padding: 0.4rem 0.75rem 0.4rem 0.6rem;
+    gap: 0.4rem;
+  }
+  .ig-glass-badge--float .ig-glass-badge__label {
+    font-size: 0.7rem;
+  }
+  .ig-glass-badge--float .ig-glass-badge__handle {
+    font-size: 0.62rem;
+  }
 }
 .hero-actions {
   position: relative;
@@ -2545,6 +2705,13 @@ body.is-admin-menu-open { overflow: hidden; }
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
+/* Instagram badges keep frosted glass + pulse (small surface area) */
+.ig-glass-badge,
+.ig-glass-badge::before,
+.ig-glass-badge::after {
+  backdrop-filter: blur(16px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+}
 .noise,
 .hero-bg__img,
 .hero-panel::after {
@@ -2570,5 +2737,8 @@ body.is-admin-menu-open { overflow: hidden; }
   *, *::before, *::after {
     animation: none !important;
     transition: none !important;
+  }
+  .ig-glass-badge__ping {
+    display: none;
   }
 }
