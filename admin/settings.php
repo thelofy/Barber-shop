@@ -38,8 +38,9 @@ if (is_post()) {
                 $text = mb_substr($text, 0, 900);
             }
             set_setting('sms_tpl_' . $key, $text);
+            set_setting('sms_on_' . $key, !empty($_POST['tpl_on'][$key]) ? '1' : '0');
         }
-        flash('ok', 'متن پیامک‌ها ذخیره شد.');
+        flash('ok', 'تنظیمات پیامک‌ها ذخیره شد.');
         redirect('admin/settings.php#sms-templates');
     }
 
@@ -126,7 +127,7 @@ render_admin_header('تنظیمات');
 <section class="panel sms-templates" id="sms-templates">
   <h2>متن پیامک‌ها</h2>
   <p class="muted sms-templates__lead">
-    برای هر موقعیت یک متن بنویسید. نام خدمت و جزئیات نوبت با متغیرها پر می‌شوند؛ لازم نیست برای هر خدمت جداگانه پیام بنویسید.
+    برای هر موقعیت یک متن بنویسید. با سوئیچ «فعال»، ارسال همان نوع پیامک را روشن یا خاموش کنید تا در مصرف پنل پیامکی صرفه‌جویی شود.
     <?= $smsEnabled
       ? 'ارسال واقعی فعال است.'
       : 'فعلاً حالت تست است؛ فعال‌سازی Melipayamak از <code>config/config.php</code> (<code>sms.enabled = true</code>).' ?>
@@ -150,22 +151,61 @@ render_admin_header('تنظیمات');
   <form method="post" class="sms-templates__form">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="sms_templates">
-    <?php foreach ($tplDefs as $key => $def): ?>
-      <article class="sms-tpl">
+    <?php foreach ($tplDefs as $key => $def):
+      $on = Sms::isEnabled($key);
+    ?>
+      <article class="sms-tpl<?= $on ? '' : ' is-off' ?>">
         <header class="sms-tpl__head">
           <div>
             <h3><?= e($def['label']) ?></h3>
             <p class="muted"><?= e($def['hint']) ?></p>
           </div>
-          <span class="sms-tpl__vars"><?= e($def['vars']) ?></span>
+          <label class="sms-tpl__toggle">
+            <input type="hidden" name="tpl_on[<?= e($key) ?>]" value="0">
+            <input
+              type="checkbox"
+              name="tpl_on[<?= e($key) ?>]"
+              value="1"
+              <?= $on ? 'checked' : '' ?>
+              data-sms-toggle
+            >
+            <span class="sms-tpl__toggle-ui" aria-hidden="true">
+              <span class="sms-tpl__toggle-thumb"></span>
+              <span class="sms-tpl__toggle-on">فعال</span>
+              <span class="sms-tpl__toggle-off">غیرفعال</span>
+            </span>
+          </label>
         </header>
+        <p class="sms-tpl__vars"><?= e($def['vars']) ?></p>
+        <?php if (!$on): ?>
+          <p class="sms-tpl__off-note">ارسال این پیامک خاموش است — متن ذخیره می‌شود ولی برای مشتری/ادمین نمی‌رود.</p>
+        <?php endif; ?>
         <label class="sms-tpl__field">
           <span class="visually-hidden"><?= e($def['label']) ?></span>
           <textarea name="tpl[<?= e($key) ?>]" rows="5" maxlength="900"><?= e(Sms::template($key)) ?></textarea>
         </label>
       </article>
     <?php endforeach; ?>
-    <button class="btn btn-block" type="submit">ذخیره متن پیامک‌ها</button>
+    <button class="btn btn-block" type="submit">ذخیره متن و وضعیت پیامک‌ها</button>
   </form>
 </section>
 <?php render_admin_footer(); ?>
+<script>
+document.querySelectorAll('[data-sms-toggle]').forEach((box) => {
+  box.addEventListener('change', () => {
+    const card = box.closest('.sms-tpl');
+    if (!card) return;
+    card.classList.toggle('is-off', !box.checked);
+    let note = card.querySelector('.sms-tpl__off-note');
+    if (!box.checked && !note) {
+      note = document.createElement('p');
+      note.className = 'sms-tpl__off-note';
+      note.textContent = 'ارسال این پیامک خاموش است — متن ذخیره می‌شود ولی برای مشتری/ادمین نمی‌رود.';
+      const vars = card.querySelector('.sms-tpl__vars');
+      if (vars) vars.after(note);
+    } else if (box.checked && note) {
+      note.remove();
+    }
+  });
+});
+</script>

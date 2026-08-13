@@ -132,6 +132,28 @@ final class Sms
         return $defs[$key]['default'];
     }
 
+    /** آیا این نوع پیامک برای ارسال فعال است؟ (پیش‌فرض: فعال) */
+    public static function isEnabled(string $key): bool
+    {
+        if (!isset(self::templateDefs()[$key])) {
+            return true;
+        }
+        $v = setting('sms_on_' . $key, '1');
+        return $v !== '0' && strtolower((string) $v) !== 'false';
+    }
+
+    /** کلید قالب برای بررسی فعال بودن از روی context لاگ/ارسال */
+    public static function gateKey(?string $context): ?string
+    {
+        if ($context === null || $context === '') {
+            return null;
+        }
+        if ($context === 'quick_book') {
+            return 'confirmed';
+        }
+        return isset(self::templateDefs()[$context]) ? $context : null;
+    }
+
     public static function render(string $key, array $vars = []): string
     {
         $tpl = self::template($key);
@@ -169,6 +191,9 @@ final class Sms
 
     public static function sendTemplate(string $phone, string $key, array $vars = []): bool
     {
+        if (!self::isEnabled($key)) {
+            return false;
+        }
         return self::send($phone, self::render($key, $vars), $key);
     }
 
@@ -211,6 +236,11 @@ final class Sms
 
     public static function send(string $phone, string $message, ?string $context = null): bool
     {
+        $gate = self::gateKey($context);
+        if ($gate !== null && !self::isEnabled($gate)) {
+            return false;
+        }
+
         $cfg = $GLOBALS['config']['sms'];
         $ok = false;
 

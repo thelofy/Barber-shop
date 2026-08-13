@@ -75,13 +75,13 @@ function render_header(string $title, array $opts = []): void
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title><?= e($pageTitle) ?></title>
-  <link rel="preload" href="<?= e(base_url('assets/css/style.css?v=fast9')) ?>" as="style">
+  <link rel="preload" href="<?= e(base_url('assets/css/style.css?v=fast10')) ?>" as="style">
   <link rel="preload" href="<?= e(base_url('assets/fonts/estedad-arabic-400-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
   <?php if ($isHome): ?>
   <link rel="preload" href="<?= e(base_url('assets/img/hero-barber.jpg')) ?>" as="image">
   <?php endif; ?>
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=fast9')) ?>">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=fast9')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=fast10')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=fast10')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
   <?php if (!$isHome): ?><div class="noise" aria-hidden="true"></div><?php endif; ?>
@@ -126,16 +126,16 @@ function render_footer(): void
     $needFaDt = in_array($script, ['book.php', 'account.php'], true);
   ?>
   <?php if ($isHomePage): ?>
-  <script src="<?= e(base_url('assets/js/instagram.js?v=fast9')) ?>" defer></script>
+  <script src="<?= e(base_url('assets/js/instagram.js?v=fast10')) ?>" defer></script>
   <?php endif; ?>
   <?php if ($needAppJs): ?>
   <script>
     window.ARON_BOOK_BASE = <?= json_encode(rtrim(base_url('book.php'), '/'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
   </script>
   <?php if ($needFaDt): ?>
-  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=fast9')) ?>" defer></script>
+  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=fast10')) ?>" defer></script>
   <?php endif; ?>
-  <script src="<?= e(base_url('assets/js/app.js?v=fast9')) ?>" defer></script>
+  <script src="<?= e(base_url('assets/js/app.js?v=fast10')) ?>" defer></script>
   <?php endif; ?>
 </body>
 </html>
@@ -162,8 +162,8 @@ function render_admin_header(string $title): void
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title><?= e($title) ?> · ادمین Aron</title>
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=fast9')) ?>">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=fast9')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=fast10')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=fast10')) ?>">
 </head>
 <body class="admin-body">
   <div class="noise" aria-hidden="true"></div>
@@ -211,8 +211,8 @@ function render_admin_footer(): void
 {
     ?>
   </main>
-  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=fast9')) ?>" defer></script>
-  <script src="<?= e(base_url('assets/js/app.js?v=fast9')) ?>" defer></script>
+  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=fast10')) ?>" defer></script>
+  <script src="<?= e(base_url('assets/js/app.js?v=fast10')) ?>" defer></script>
 </body>
 </html>
 <?php
