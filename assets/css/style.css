@@ -2287,7 +2287,7 @@ body.is-admin-menu-open { overflow: hidden; }
   border-radius: 999px;
   background: var(--accent-fill);
   box-shadow: 0 4px 12px rgba(48, 40, 34, 0.18);
-  transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  transition: inset-inline-start 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
   z-index: 0;
 }
 .hours-state__opt {
@@ -2306,12 +2306,9 @@ body.is-admin-menu-open { overflow: hidden; }
 .hours-state__opt--open { color: #faf7f2; }
 .hours-state__opt--closed { color: var(--muted); }
 .hours-state input:checked + .hours-state__track .hours-state__thumb {
-  transform: translateX(-100%);
+  inset-inline-start: calc(50%);
   background: #c44a3a;
   box-shadow: 0 4px 12px rgba(196, 74, 58, 0.28);
-}
-[dir="rtl"] .hours-state input:checked + .hours-state__track .hours-state__thumb {
-  transform: translateX(100%);
 }
 .hours-state input:checked + .hours-state__track .hours-state__opt--open {
   color: var(--muted);
