@@ -7,6 +7,11 @@ if (isset($_GET['logout'])) {
     redirect('account.php');
 }
 
+if (isset($_GET['otp_reset'])) {
+    clear_customer_otp_challenge();
+    redirect('account.php');
+}
+
 if (is_post()) {
     verify_csrf();
     $action = $_POST['action'] ?? 'login';
@@ -17,13 +22,42 @@ if (is_post()) {
             flash('error', 'شماره موبایل معتبر نیست.');
             redirect('account.php');
         }
-        set_customer_phone_session($phone);
+        start_customer_login_otp($phone);
+        flash('ok', 'کد تایید ساخته شد. فعلاً روی صفحه نمایش داده می‌شود.');
+        redirect('account.php');
+    }
+
+    if ($action === 'verify_otp') {
+        $phone = normalize_phone($_POST['phone'] ?? '');
+        $code = trim((string) ($_POST['otp'] ?? ''));
+        if (!$phone || $code === '') {
+            flash('error', 'شماره و کد را وارد کنید.');
+            redirect('account.php');
+        }
+        $result = verify_customer_login_otp($phone, $code);
+        if (!$result['ok']) {
+            flash('error', $result['error'] ?? 'کد نامعتبر است.');
+            redirect('account.php');
+        }
+        flash('ok', 'ورود موفق بود.');
+        redirect('account.php');
+    }
+
+    if ($action === 'resend_otp') {
+        $pending = customer_otp_pending();
+        $phone = $pending['phone'] ?? normalize_phone($_POST['phone'] ?? '');
+        if (!$phone) {
+            flash('error', 'شماره موبایل معتبر نیست.');
+            redirect('account.php');
+        }
+        start_customer_login_otp($phone);
+        flash('ok', 'کد جدید ساخته شد.');
         redirect('account.php');
     }
 
     $phone = customer_phone_session();
-    if (!$phone) {
-        flash('error', 'اول با موبایل وارد شوید.');
+    if (!$phone || !customer_logged_in()) {
+        flash('error', 'اول با موبایل و کد تایید وارد شوید.');
         redirect('account.php');
     }
 
@@ -95,7 +129,9 @@ if (is_post()) {
     }
 }
 
-$phone = customer_phone_session();
+$loggedIn = customer_logged_in();
+$phone = $loggedIn ? customer_phone_session() : null;
+$otpPending = $loggedIn ? null : customer_otp_pending();
 $appointments = [];
 $customer = null;
 $highlight = $_GET['code'] ?? '';
@@ -136,8 +172,10 @@ render_header('نوبت‌های من', ['nav' => 'account', 'show_logout' => (b
 <header class="page-head">
   <span class="page-kicker">حساب مشتری</span>
   <h1 class="page-title">نوبت‌های من</h1>
-  <?php if (!$phone): ?>
-    <p class="section-lead">با همان شماره موبایلی که رزرو کردید وارد شوید.</p>
+  <?php if (!$phone && !$otpPending): ?>
+    <p class="section-lead">با همان شماره موبایلی که رزرو کردید وارد شوید. برای امنیت، کد تایید می‌گیرد.</p>
+  <?php elseif ($otpPending): ?>
+    <p class="section-lead">کد تایید را وارد کنید تا نوبت‌های شما نمایش داده شود.</p>
   <?php else: ?>
     <p class="account-phone">
       <span class="account-phone__label">وارد شده با</span>
@@ -146,15 +184,56 @@ render_header('نوبت‌های من', ['nav' => 'account', 'show_logout' => (b
   <?php endif; ?>
 </header>
 
-<?php if (!$phone): ?>
+<?php if ($otpPending): ?>
+  <div class="auth-card">
+    <div class="otp-demo" role="status">
+      <span class="otp-demo__label">کد نمایشی (موقت)</span>
+      <strong class="otp-demo__code" dir="ltr"><?= e(persian_digits($otpPending['demo_code'])) ?></strong>
+      <p class="otp-demo__hint">فعلاً پیامک واقعی ارسال نمی‌شود؛ همین کد را وارد کنید. بعداً از پنل پیامکی می‌رود.</p>
+    </div>
+    <form method="post" class="form-grid">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="verify_otp">
+      <input type="hidden" name="phone" value="<?= e($otpPending['phone']) ?>">
+      <p class="otp-phone muted">
+        ارسال برای
+        <span dir="ltr"><?= e(persian_digits($otpPending['phone'])) ?></span>
+      </p>
+      <label>کد تایید
+        <input
+          type="text"
+          name="otp"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          pattern="[0-9۰-۹]{4,8}"
+          maxlength="8"
+          placeholder="کد ۶ رقمی"
+          required
+          autofocus
+          dir="ltr"
+        >
+      </label>
+      <button class="btn btn-block" type="submit">تایید و ورود</button>
+    </form>
+    <div class="otp-actions">
+      <form method="post">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="resend_otp">
+        <input type="hidden" name="phone" value="<?= e($otpPending['phone']) ?>">
+        <button class="btn btn-sm btn-ghost" type="submit">ارسال دوباره کد</button>
+      </form>
+      <a class="btn btn-sm btn-ghost" href="<?= e(base_url('account.php?otp_reset=1')) ?>">تغییر شماره</a>
+    </div>
+  </div>
+<?php elseif (!$phone): ?>
   <div class="auth-card">
     <form method="post" class="form-grid">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="login">
       <label>موبایل
-        <input type="tel" name="phone" required pattern="09[0-9]{9}" placeholder="0912xxxxxxx" autofocus>
+        <input type="tel" name="phone" required pattern="09[0-9]{9}" placeholder="0912xxxxxxx" autofocus dir="ltr" autocomplete="tel">
       </label>
-      <button class="btn btn-block" type="submit">ورود</button>
+      <button class="btn btn-block" type="submit">دریافت کد تایید</button>
     </form>
   </div>
 <?php else: ?>
