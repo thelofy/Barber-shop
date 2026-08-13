@@ -54,8 +54,21 @@ render_admin_header('خدمات');
     <label>نام<input type="text" name="name" value="<?= e($s['name']) ?>" required></label>
     <label>مدت<input type="number" name="duration" value="<?= (int) $s['duration_minutes'] ?>" min="15" step="15"></label>
     <label>ترتیب<input type="number" name="sort_order" value="<?= (int) $s['sort_order'] ?>"></label>
-    <label style="flex-direction:row;align-items:center;gap:0.5rem;display:flex">
-      <input type="checkbox" name="is_active" value="1" <?= (int) $s['is_active'] ? 'checked' : '' ?>> فعال
+    <label class="svc-active">
+      <span class="svc-active__caption">وضعیت نمایش</span>
+      <span class="svc-active__control">
+        <input
+          type="checkbox"
+          name="is_active"
+          value="1"
+          <?= (int) $s['is_active'] ? 'checked' : '' ?>
+        >
+        <span class="svc-active__track" aria-hidden="true">
+          <span class="svc-active__thumb"></span>
+          <span class="svc-active__opt svc-active__opt--on">فعال</span>
+          <span class="svc-active__opt svc-active__opt--off">غیرفعال</span>
+        </span>
+      </span>
     </label>
     <button class="btn btn-sm" type="submit">ذخیره</button>
   </form>
