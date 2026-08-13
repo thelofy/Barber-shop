@@ -135,8 +135,9 @@ final class BookingService
 
     public static function busyIntervals(string $date, ?int $ignoreApptId = null): array
     {
+        // done هم اسلات را اشغال می‌کند؛ فقط لغو/رد/حاضرنشد آزاد می‌کنند
         $sql = "SELECT start_time, duration_minutes FROM appointments
-             WHERE appt_date = ? AND status IN ('pending','confirmed')";
+             WHERE appt_date = ? AND status IN ('pending','confirmed','done')";
         $params = [$date];
         if ($ignoreApptId) {
             $sql .= ' AND id <> ?';
@@ -181,7 +182,7 @@ final class BookingService
         $endTs = strtotime($date . ' ' . $start) + ($duration * 60);
         $end = date('H:i:s', $endTs);
         $sql = "SELECT id, start_time, duration_minutes FROM appointments
-                WHERE appt_date = ? AND status IN ('pending','confirmed')";
+                WHERE appt_date = ? AND status IN ('pending','confirmed','done')";
         $params = [$date];
         if ($ignoreApptId) {
             $sql .= ' AND id <> ?';
