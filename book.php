@@ -1,9 +1,22 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
 
-$step = $_GET['step'] ?? 'date';
-$dates = BookingService::bookableDates(null, true);
-$services = BookingService::activeServices();
+try {
+    $step = $_GET['step'] ?? 'date';
+    $dates = BookingService::bookableDates(null, true);
+    $services = BookingService::activeServices();
+} catch (Throwable $e) {
+    http_response_code(503);
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>نصب ناقص</title></head><body style="font-family:sans-serif;padding:2rem;line-height:1.8">';
+    echo '<h1>دیتابیس هنوز آماده نیست</h1>';
+    echo '<p>جدول‌ها ساخته نشده‌اند. فایل <code>sql/schema.sql</code> را در phpMyAdmin ایمپورت کنید.</p>';
+    if (!empty($GLOBALS['config']['app']['debug'])) {
+        echo '<pre style="background:#111;color:#eee;padding:1rem;overflow:auto">' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</pre>';
+    }
+    echo '</body></html>';
+    exit;
+}
 
 $selectedDate = $_GET['date'] ?? ($_POST['date'] ?? '');
 $selectedTime = $_GET['time'] ?? ($_POST['time'] ?? '');
