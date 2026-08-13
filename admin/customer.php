@@ -141,12 +141,15 @@ render_admin_header('پرونده ' . $customer['name']);
   </form>
 </div>
 
-<div class="panel">
-  <h2>عکس اصلاح‌های قبلی</h2>
+<div class="panel customer-photos">
+  <header class="customer-section__head">
+    <h2>عکس اصلاح‌های قبلی</h2>
+    <p class="muted customer-section__lead">عکس‌ها جدا از سابقه نوبت‌ها نگه داشته می‌شوند؛ برای دیدن، روی عکس بزن.</p>
+  </header>
   <?php if (!$visitDates): ?>
     <p class="muted">اول باید برای این مشتری نوبت ثبت شده باشد تا بتوانید تاریخ عکس را انتخاب کنید.</p>
   <?php else: ?>
-  <form method="post" enctype="multipart/form-data" class="form-grid" style="margin-bottom:1rem">
+  <form method="post" enctype="multipart/form-data" class="form-grid customer-photos__upload">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="photo">
     <label>فایل<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>
@@ -166,25 +169,52 @@ render_admin_header('پرونده ' . $customer['name']);
     <button class="btn btn-sm" type="submit">آپلود</button>
   </form>
   <?php endif; ?>
+
   <?php if ($photoRows): ?>
     <div class="photo-grid">
       <?php foreach ($photoRows as $p): ?>
-        <div>
-          <img src="<?= e(base_url($p['file_path'])) ?>" alt="<?= e($p['caption'] ?? '') ?>">
-          <p class="muted" style="font-size:0.8rem">
+        <?php
+          $src = base_url($p['file_path']);
+          $capParts = [];
+          if (!empty($p['taken_on'])) {
+              $capParts[] = Jalali::formatFromGregorianDate($p['taken_on']);
+          }
+          if (!empty($p['caption'])) {
+              $capParts[] = $p['caption'];
+          }
+          $captionText = implode(' · ', $capParts);
+          $fileName = basename((string) $p['file_path']);
+        ?>
+        <article class="photo-card">
+          <button
+            type="button"
+            class="photo-card__thumb"
+            data-photo-open
+            data-photo-src="<?= e($src) ?>"
+            data-photo-caption="<?= e($captionText) ?>"
+            aria-label="باز کردن عکس"
+          >
+            <img src="<?= e($src) ?>" alt="<?= e($p['caption'] ?? 'عکس مشتری') ?>" loading="lazy">
+          </button>
+          <div class="photo-card__meta">
             <?php if (!empty($p['taken_on'])): ?>
-              <?= e(Jalali::formatFromGregorianDate($p['taken_on'])) ?>
-              <?php if (!empty($p['caption'])): ?> · <?php endif; ?>
+              <strong><?= e(Jalali::formatFromGregorianDate($p['taken_on'])) ?></strong>
             <?php endif; ?>
-            <?= e($p['caption'] ?? '') ?>
-          </p>
-          <form method="post">
-            <?= csrf_field() ?>
-            <input type="hidden" name="action" value="del_photo">
-            <input type="hidden" name="photo_id" value="<?= (int) $p['id'] ?>">
-            <button class="btn btn-sm btn-danger" type="submit">حذف</button>
-          </form>
-        </div>
+            <?php if (!empty($p['caption'])): ?>
+              <span><?= e($p['caption']) ?></span>
+            <?php endif; ?>
+          </div>
+          <div class="photo-card__actions">
+            <a class="btn btn-sm btn-ghost" href="<?= e($src) ?>" target="_blank" rel="noopener">باز کردن</a>
+            <a class="btn btn-sm btn-ghost" href="<?= e($src) ?>" download="<?= e($fileName) ?>">دانلود</a>
+            <form method="post">
+              <?= csrf_field() ?>
+              <input type="hidden" name="action" value="del_photo">
+              <input type="hidden" name="photo_id" value="<?= (int) $p['id'] ?>">
+              <button class="btn btn-sm btn-danger" type="submit">حذف</button>
+            </form>
+          </div>
+        </article>
       <?php endforeach; ?>
     </div>
   <?php else: ?>
@@ -192,20 +222,42 @@ render_admin_header('پرونده ' . $customer['name']);
   <?php endif; ?>
 </div>
 
-<div class="panel">
-  <h2>سابقه نوبت‌ها</h2>
+<div class="panel customer-history">
+  <header class="customer-section__head">
+    <h2>سابقه نوبت‌ها</h2>
+    <p class="muted customer-section__lead">لیست نوبت‌های ثبت‌شده برای این مشتری.</p>
+  </header>
   <?php if (!$history): ?>
     <p class="muted">خالی</p>
   <?php else: ?>
-    <?php foreach ($history as $a): ?>
-      <p>
-        <?= e(Jalali::formatFromGregorianDate($a['appt_date'])) ?>
-        <?= e(time_hm($a['start_time'])) ?>
-        — <?= e($a['service_name']) ?>
-        <span class="badge badge-<?= e($a['status']) ?>"><?= e(status_label($a['status'])) ?></span>
-      </p>
-    <?php endforeach; ?>
+    <div class="history-list">
+      <?php foreach ($history as $a): ?>
+        <article class="history-item">
+          <div class="history-item__main">
+            <strong><?= e(Jalali::formatFromGregorianDate($a['appt_date'])) ?></strong>
+            <span class="history-item__time"><?= e(persian_digits(time_hm($a['start_time']))) ?></span>
+            <span class="history-item__service"><?= e($a['service_name']) ?></span>
+          </div>
+          <span class="badge badge-<?= e($a['status']) ?>"><?= e(status_label($a['status'])) ?></span>
+        </article>
+      <?php endforeach; ?>
+    </div>
   <?php endif; ?>
 </div>
+
+<div class="photo-lightbox" data-photo-lightbox hidden>
+  <button type="button" class="photo-lightbox__backdrop" data-photo-close aria-label="بستن"></button>
+  <div class="photo-lightbox__dialog" role="dialog" aria-modal="true" aria-label="نمایش عکس">
+    <button type="button" class="photo-lightbox__x" data-photo-close aria-label="بستن">×</button>
+    <img class="photo-lightbox__img" data-photo-img alt="">
+    <p class="photo-lightbox__caption" data-photo-caption-el></p>
+    <div class="photo-lightbox__actions">
+      <a class="btn btn-sm btn-ghost" data-photo-open-tab href="#" target="_blank" rel="noopener">باز کردن در تب</a>
+      <a class="btn btn-sm" data-photo-download href="#" download>دانلود</a>
+      <button type="button" class="btn btn-sm btn-ghost" data-photo-close>بستن</button>
+    </div>
+  </div>
+</div>
+
 <p><a class="btn btn-ghost" href="<?= e(base_url('admin/customers.php')) ?>">بازگشت</a></p>
 <?php render_admin_footer(); ?>

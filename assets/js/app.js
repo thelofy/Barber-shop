@@ -398,4 +398,48 @@ document.addEventListener('DOMContentLoaded', () => {
       setOpen(true);
     }
   });
+
+  // Customer photo lightbox
+  const lightbox = document.querySelector('[data-photo-lightbox]');
+  if (lightbox) {
+    const imgEl = lightbox.querySelector('[data-photo-img]');
+    const captionEl = lightbox.querySelector('[data-photo-caption-el]');
+    const openTab = lightbox.querySelector('[data-photo-open-tab]');
+    const download = lightbox.querySelector('[data-photo-download]');
+
+    const closeLightbox = () => {
+      lightbox.hidden = true;
+      document.body.classList.remove('is-photo-lightbox-open');
+      if (imgEl) imgEl.removeAttribute('src');
+    };
+
+    const openLightbox = (src, caption) => {
+      if (!src || !imgEl) return;
+      imgEl.src = src;
+      imgEl.alt = caption || 'عکس مشتری';
+      if (captionEl) captionEl.textContent = caption || '';
+      if (openTab) openTab.href = src;
+      if (download) {
+        download.href = src;
+        const parts = String(src).split('/');
+        download.setAttribute('download', parts[parts.length - 1] || 'photo.jpg');
+      }
+      lightbox.hidden = false;
+      document.body.classList.add('is-photo-lightbox-open');
+    };
+
+    document.querySelectorAll('[data-photo-open]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openLightbox(btn.getAttribute('data-photo-src') || '', btn.getAttribute('data-photo-caption') || '');
+      });
+    });
+
+    lightbox.querySelectorAll('[data-photo-close]').forEach((el) => {
+      el.addEventListener('click', closeLightbox);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !lightbox.hidden) closeLightbox();
+    });
+  }
 });
