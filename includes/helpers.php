@@ -83,6 +83,25 @@ function take_flash(): ?array
     return $f;
 }
 
+function normalize_instagram_username(string $raw): string
+{
+    $raw = trim($raw);
+    if ($raw === '') {
+        return '';
+    }
+    // Accept full URL, @handle, or bare username
+    if (preg_match('~(?:instagram\.com/|instagr\.am/)(@?[\w.]+)~i', $raw, $m)) {
+        $raw = $m[1];
+    }
+    $raw = ltrim($raw, '@');
+    $raw = strtok($raw, '/?#') ?: $raw;
+    $raw = strtolower(trim($raw));
+    if (!preg_match('/^[a-z0-9._]{1,30}$/', $raw)) {
+        return '';
+    }
+    return $raw;
+}
+
 function normalize_phone(string $phone): ?string
 {
     $phone = preg_replace('/\D+/', '', $phone) ?? '';

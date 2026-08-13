@@ -10,6 +10,8 @@ if (is_post()) {
         foreach (['shop_name', 'shop_phone', 'shop_address', 'shop_maps_url'] as $key) {
             set_setting($key, trim($_POST[$key] ?? ''));
         }
+        $ig = normalize_instagram_username((string) ($_POST['shop_instagram'] ?? ''));
+        set_setting('shop_instagram', $ig);
         set_setting('cancel_hours_before', (string) max(1, (int) ($_POST['cancel_hours_before'] ?? 4)));
         set_setting('reminder_hours_before', (string) max(1, (int) ($_POST['reminder_hours_before'] ?? 2)));
         set_setting('booking_days_ahead', (string) max(1, (int) ($_POST['booking_days_ahead'] ?? 14)));
@@ -62,6 +64,19 @@ render_admin_header('تنظیمات');
   <label>آدرس<input type="text" name="shop_address" value="<?= e(setting('shop_address', '')) ?>"></label>
   <label>لینک گوگل‌مپ (مسیریابی)
     <input type="url" name="shop_maps_url" value="<?= e(setting('shop_maps_url', '')) ?>">
+  </label>
+  <label>آیدی اینستاگرام (بدون @)
+    <input
+      type="text"
+      name="shop_instagram"
+      value="<?= e(setting('shop_instagram', 'aron_barber')) ?>"
+      placeholder="aron_barber"
+      dir="ltr"
+      autocomplete="off"
+      spellcheck="false"
+      maxlength="120"
+    >
+    <span class="field-hint muted">آیدی، @یوزرنیم یا لینک کامل صفحه. خالی بگذارید تا دکمه اینستاگرام در صفحه اصلی مخفی شود.</span>
   </label>
   <label>مهلت کنسل مشتری (ساعت قبل)
     <input type="number" name="cancel_hours_before" value="<?= e((string) setting_int('cancel_hours_before', 4)) ?>" min="1">

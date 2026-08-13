@@ -2,11 +2,16 @@
 
 /**
  * Instagram follow CTA for home landing (single prominent placement).
+ * Username comes from admin settings → shop_instagram.
  */
 function render_instagram_badge(): void
 {
-    $username = 'aron_barber';
+    $username = normalize_instagram_username((string) setting('shop_instagram', 'aron_barber'));
+    if ($username === '') {
+        return;
+    }
     $web = 'https://instagram.com/' . $username;
+    $shop = setting('shop_name', 'Aron') ?: 'Aron';
     ?>
   <a
     class="ig-follow"
@@ -15,7 +20,7 @@ function render_instagram_badge(): void
     rel="noopener noreferrer"
     data-ig-deep-link
     data-ig-user="<?= e($username) ?>"
-    aria-label="اینستاگرام Aron — @<?= e($username) ?>"
+    aria-label="اینستاگرام <?= e($shop) ?> — @<?= e($username) ?>"
   >
     <span class="ig-follow__glow" aria-hidden="true"></span>
     <span class="ig-follow__mark" aria-hidden="true">
