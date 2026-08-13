@@ -4,26 +4,42 @@ require_admin();
 
 $today = date('Y-m-d');
 $ahead = setting_int('booking_days_ahead', 14);
-$period = $_GET['period'] ?? '30d';
-if (!in_array($period, ['today', '7d', '30d', 'month'], true)) {
-    $period = '30d';
+$period = $_GET['period'] ?? 'this_week';
+// سازگاری با لینک‌های قدیمی
+$period = match ($period) {
+    '7d' => 'this_week',
+    '30d' => 'last_7',
+    'month' => 'mtd',
+    default => $period,
+};
+$allowedPeriods = ['today', 'this_week', 'last_week', 'mtd', 'last_month', 'last_7'];
+if (!in_array($period, $allowedPeriods, true)) {
+    $period = 'this_week';
 }
 
-// بازه‌ها نوبت‌های آینده را هم پوشش می‌دهند (قبلاً فقط تا امروز بود و داده خالی می‌شد)
-[$from, $to, $periodLabel] = match ($period) {
-    'today' => [$today, $today, 'امروز'],
-    '7d' => (static function () use ($today): array {
+[$from, $to, $periodLabel, $periodHint] = match ($period) {
+    'today' => [$today, $today, 'امروز', 'وضعیت همین روز'],
+    'this_week' => (static function () use ($today): array {
         [$wFrom, $wTo] = Jalali::currentJalaliWeekGregorianRange($today);
-        return [$wFrom, $wTo, 'این هفته'];
+        return [$wFrom, $wTo, 'این هفته', 'شنبه تا جمعه · شامل نوبت‌های باقی‌مانده هفته'];
     })(),
-    'month' => (static function () use ($today): array {
-        [$mFrom, $mTo] = Jalali::currentJalaliMonthGregorianRange();
-        return [$mFrom, $mTo, 'این ماه شمسی'];
+    'last_week' => (static function () use ($today): array {
+        [$wFrom, $wTo] = Jalali::previousJalaliWeekGregorianRange($today);
+        return [$wFrom, $wTo, 'هفته گذشته', 'شنبه تا جمعه هفته قبل · برای مقایسه عملکرد'];
     })(),
-    default => [
-        date('Y-m-d', strtotime($today . ' -29 days')),
-        date('Y-m-d', strtotime($today . ' +' . $ahead . ' days')),
-        '۳۰ روز + آینده',
+    'mtd' => (static function () use ($today): array {
+        [$mFrom] = Jalali::currentJalaliMonthGregorianRange();
+        return [$mFrom, $today, 'این ماه تا امروز', 'از اول ماه شمسی تا امروز'];
+    })(),
+    'last_month' => (static function () use ($today): array {
+        [$mFrom, $mTo] = Jalali::previousJalaliMonthGregorianRange($today);
+        return [$mFrom, $mTo, 'ماه گذشته', 'ماه شمسی کامل قبلی'];
+    })(),
+    default => [ // last_7
+        date('Y-m-d', strtotime($today . ' -6 days')),
+        $today,
+        '۷ روز اخیر',
+        'امروز و ۶ روز قبل · روند کوتاه‌مدت',
     ],
 };
 $countBetween = static function (string $sql, array $params = []): int {
@@ -277,9 +293,11 @@ $pct = static function (int $n, int $max): int {
 
 $periods = [
     'today' => 'امروز',
-    '7d' => 'هفته',
-    '30d' => '۳۰ روز',
-    'month' => 'این ماه',
+    'this_week' => 'این هفته',
+    'last_week' => 'هفته گذشته',
+    'mtd' => 'این ماه',
+    'last_month' => 'ماه گذشته',
+    'last_7' => '۷ روز اخیر',
 ];
 
 render_admin_header('آمار');
@@ -292,9 +310,12 @@ render_admin_header('آمار');
   <?php endforeach; ?>
 </nav>
 <p class="stats-period-note muted">
-  گزارش <?= e($periodLabel) ?>
+  <strong><?= e($periodLabel) ?></strong>
   · از <?= e(persian_digits(Jalali::formatFromGregorianDate($from, false))) ?>
   تا <?= e(persian_digits(Jalali::formatFromGregorianDate($to, false))) ?>
+  <?php if (!empty($periodHint)): ?>
+    <span class="stats-period-note__hint">— <?= e($periodHint) ?></span>
+  <?php endif; ?>
 </p>
 
 <section class="stats-section">

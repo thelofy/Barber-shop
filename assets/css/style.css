@@ -1469,6 +1469,11 @@ th { color: var(--muted); font-weight: 650; }
   font-size: 0.86rem;
   background: rgba(255, 255, 255, 0.45);
   border: 0.5px solid var(--lg-stroke-soft);
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+.stats-period:hover {
+  color: var(--label);
+  background: rgba(255, 255, 255, 0.72);
 }
 .stats-period.is-active {
   color: #faf7f2;
@@ -1478,6 +1483,15 @@ th { color: var(--muted); font-weight: 650; }
 .stats-period-note {
   margin: 0 0 1.1rem;
   font-size: 0.82rem;
+  line-height: 1.55;
+}
+.stats-period-note strong {
+  color: var(--label);
+  font-weight: 700;
+}
+.stats-period-note__hint {
+  display: inline;
+  opacity: 0.85;
 }
 .stats-section {
   margin-bottom: 1.15rem;

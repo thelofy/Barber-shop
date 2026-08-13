@@ -118,18 +118,38 @@ final class Jalali
         return in_array($jy % 33, $breaks, true) ? 30 : 29;
     }
 
-    /** ابتدا و انتهای ماه شمسی جاری به صورت میلادی Y-m-d */
-    public static function currentJalaliMonthGregorianRange(): array
+    /** ابتدا و انتهای ماه شمسی داده‌شده به صورت میلادی Y-m-d */
+    public static function jalaliMonthGregorianRange(int $jy, int $jm): array
     {
-        [$jy, $jm] = self::todayJalaliParts();
         $from = self::jalaliYmdToGregorian(sprintf('%04d-%02d-01', $jy, $jm));
         $last = self::jalaliMonthLength($jy, $jm);
         $to = self::jalaliYmdToGregorian(sprintf('%04d-%02d-%02d', $jy, $jm, $last));
         return [$from, $to];
     }
 
-    /** هفته شمسی جاری: شنبه تا جمعه */
-    public static function currentJalaliWeekGregorianRange(?string $ymd = null): array
+    /** ابتدا و انتهای ماه شمسی جاری به صورت میلادی Y-m-d */
+    public static function currentJalaliMonthGregorianRange(): array
+    {
+        [$jy, $jm] = self::todayJalaliParts();
+        return self::jalaliMonthGregorianRange($jy, $jm);
+    }
+
+    /** ماه شمسی گذشته (کامل) */
+    public static function previousJalaliMonthGregorianRange(?string $ymd = null): array
+    {
+        $ymd = $ymd ?: date('Y-m-d');
+        [$y, $m, $d] = array_map('intval', explode('-', $ymd));
+        [$jy, $jm] = self::toJalali($y, $m, $d);
+        $jm--;
+        if ($jm < 1) {
+            $jm = 12;
+            $jy--;
+        }
+        return self::jalaliMonthGregorianRange($jy, $jm);
+    }
+
+    /** هفته شمسی: شنبه تا جمعه برای تاریخ داده‌شده */
+    public static function jalaliWeekGregorianRange(?string $ymd = null): array
     {
         $ymd = $ymd ?: date('Y-m-d');
         $ts = strtotime($ymd . ' 12:00:00') ?: time();
@@ -137,5 +157,20 @@ final class Jalali
         $fromTs = strtotime('-' . $wd . ' days', $ts) ?: $ts;
         $toTs = strtotime('+' . (6 - $wd) . ' days', $ts) ?: $ts;
         return [date('Y-m-d', $fromTs), date('Y-m-d', $toTs)];
+    }
+
+    /** هفته شمسی جاری: شنبه تا جمعه */
+    public static function currentJalaliWeekGregorianRange(?string $ymd = null): array
+    {
+        return self::jalaliWeekGregorianRange($ymd);
+    }
+
+    /** هفته شمسی گذشته (شنبه تا جمعه قبل) */
+    public static function previousJalaliWeekGregorianRange(?string $ymd = null): array
+    {
+        $ymd = $ymd ?: date('Y-m-d');
+        [$from] = self::jalaliWeekGregorianRange($ymd);
+        $prevAnchor = date('Y-m-d', strtotime($from . ' -1 day') ?: time());
+        return self::jalaliWeekGregorianRange($prevAnchor);
     }
 }
