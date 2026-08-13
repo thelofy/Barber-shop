@@ -8,13 +8,26 @@ final class Sms
         return [
             'pending' => [
                 'label' => 'ثبت نوبت (در انتظار تایید)',
-                'hint' => 'بعد از رزرو مشتری',
+                'hint' => 'بعد از رزرو مشتری — برای خود مشتری',
                 'vars' => '{name} {service} {date} {time} {when} {shop}',
                 'default' => "سلام {name} عزیز\n"
                     . "نوبت شما در {shop} با موفقیت ثبت شد و در صف بررسی است.\n"
                     . "خدمت: {service}\n"
                     . "زمان درخواستی: {when}\n"
                     . "به‌زودی نتیجه تایید از طریق پیامک اعلام می‌شود.",
+            ],
+            'admin_pending' => [
+                'label' => 'اطلاع به ادمین — درخواست نوبت جدید',
+                'hint' => 'هم‌زمان با رزرو مشتری، برای شماره ادمین ارسال می‌شود تا نوبت را در پنل تایید کند',
+                'vars' => '{name} {phone} {service} {date} {time} {when} {code} {url} {shop}',
+                'default' => "درخواست نوبت جدید در {shop}\n"
+                    . "مشتری: {name}\n"
+                    . "موبایل: {phone}\n"
+                    . "خدمت: {service}\n"
+                    . "زمان: {when}\n"
+                    . "کد: {code}\n"
+                    . "لطفاً وارد پنل ادمین شوید و نوبت را تایید کنید.\n"
+                    . "{url}",
             ],
             'confirmed' => [
                 'label' => 'تایید نوبت',
@@ -157,6 +170,27 @@ final class Sms
     public static function sendTemplate(string $phone, string $key, array $vars = []): bool
     {
         return self::send($phone, self::render($key, $vars), $key);
+    }
+
+    /** شماره ادمین برای پیامک‌های اطلاع‌رسانی پنل */
+    public static function adminPhone(): ?string
+    {
+        $raw = trim((string) (setting('admin_phone', '') ?? ''));
+        if ($raw === '') {
+            // اگر جدا تنظیم نشده، از تلفن سالن استفاده کن
+            $raw = trim((string) (setting('shop_phone', '') ?? ''));
+        }
+        return normalize_phone($raw);
+    }
+
+    /** ارسال قالب به شماره ادمین (اگر تنظیم شده باشد) */
+    public static function notifyAdmin(string $key, array $vars = []): bool
+    {
+        $phone = self::adminPhone();
+        if (!$phone) {
+            return false;
+        }
+        return self::sendTemplate($phone, $key, $vars);
     }
 
     /** متغیرهای رایج از روی نوبت */

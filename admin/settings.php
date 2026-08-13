@@ -12,6 +12,13 @@ if (is_post()) {
         }
         $ig = normalize_instagram_username((string) ($_POST['shop_instagram'] ?? ''));
         set_setting('shop_instagram', $ig);
+        $adminPhoneRaw = trim((string) ($_POST['admin_phone'] ?? ''));
+        $adminPhone = $adminPhoneRaw !== '' ? (normalize_phone($adminPhoneRaw) ?? '') : '';
+        if ($adminPhoneRaw !== '' && $adminPhone === '') {
+            flash('error', 'شماره موبایل ادمین معتبر نیست. مثال: ۰۹۱۲۳۴۵۶۷۸۹');
+            redirect('admin/settings.php');
+        }
+        set_setting('admin_phone', $adminPhone);
         set_setting('cancel_hours_before', (string) max(1, (int) ($_POST['cancel_hours_before'] ?? 4)));
         set_setting('reminder_hours_before', (string) max(1, (int) ($_POST['reminder_hours_before'] ?? 2)));
         set_setting('booking_days_ahead', (string) max(1, (int) ($_POST['booking_days_ahead'] ?? 14)));
@@ -60,7 +67,21 @@ render_admin_header('تنظیمات');
   <?= csrf_field() ?>
   <input type="hidden" name="action" value="shop">
   <label>نام سالن<input type="text" name="shop_name" value="<?= e(setting('shop_name', 'Aron')) ?>"></label>
-  <label>تلفن<input type="text" name="shop_phone" value="<?= e(setting('shop_phone', '')) ?>"></label>
+  <label>تلفن سالن (نمایش به مشتری)
+    <input type="text" name="shop_phone" value="<?= e(setting('shop_phone', '')) ?>" dir="ltr" inputmode="tel">
+  </label>
+  <label>شماره موبایل ادمین (دریافت پیامک رزرو)
+    <input
+      type="text"
+      name="admin_phone"
+      value="<?= e(setting('admin_phone', setting('shop_phone', '') ?? '') ?? '') ?>"
+      placeholder="09123456789"
+      dir="ltr"
+      inputmode="tel"
+      autocomplete="tel"
+    >
+    <span class="field-hint muted">وقتی مشتری درخواست نوبت می‌دهد، پیامک اطلاع به این شماره می‌رود. اگر خالی باشد از تلفن سالن استفاده می‌شود.</span>
+  </label>
   <label>آدرس<input type="text" name="shop_address" value="<?= e(setting('shop_address', '')) ?>"></label>
   <label>لینک گوگل‌مپ (مسیریابی)
     <input type="url" name="shop_maps_url" value="<?= e(setting('shop_maps_url', '')) ?>">
@@ -113,6 +134,7 @@ render_admin_header('تنظیمات');
   <div class="sms-vars-help">
     <strong>متغیرهای قابل استفاده:</strong>
     <code>{name}</code>
+    <code>{phone}</code>
     <code>{service}</code>
     <code>{date}</code>
     <code>{time}</code>

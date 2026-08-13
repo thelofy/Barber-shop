@@ -85,6 +85,15 @@ if (is_post()) {
         'date' => Jalali::formatFromGregorianDate($date),
         'time' => time_hm($time),
     ]);
+    Sms::notifyAdmin('admin_pending', [
+        'name' => $name,
+        'phone' => $phone,
+        'service' => $svcName,
+        'date' => Jalali::formatFromGregorianDate($date),
+        'time' => time_hm($time),
+        'code' => $result['code'] ?? '',
+        'url' => base_url('admin/index.php?view=all&status=pending'),
+    ]);
     set_customer_phone_session($phone);
     flash('ok', 'نوبت شما ثبت شد و در حال بررسی است. نتیجه از طریق پیامک اطلاع داده می‌شود.');
     redirect('account.php?code=' . urlencode($result['code']));

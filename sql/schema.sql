@@ -139,6 +139,7 @@ INSERT INTO settings (setting_key, setting_value) VALUES
 ('shop_address', 'اصفهان، سپاهان‌شهر'),
 ('shop_maps_url', 'https://maps.app.goo.gl/ZfEPYbSz2hknn6tbA'),
 ('shop_instagram', 'aron_barber'),
+('admin_phone', '09135679180'),
 ('default_slot_minutes', '60'),
 ('cancel_hours_before', '4'),
 ('reminder_hours_before', '2'),
