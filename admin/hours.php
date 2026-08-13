@@ -114,7 +114,7 @@ render_admin_header('ساعات کاری');
 
   <section class="panel">
     <h2>ساعات هفتگی</h2>
-    <p class="muted hours-lead">برای هر روز بازه را مشخص کن؛ اگر تعطیل است فقط سوییچ را بزن.</p>
+    <p class="muted hours-lead">برای هر روز بازه را مشخص کن؛ با دکمهٔ باز / تعطیل وضعیت روز را عوض کن.</p>
 
     <div class="hours-days">
       <?php foreach ($weekdays as $i => $label): ?>
@@ -132,7 +132,7 @@ render_admin_header('ساعات کاری');
                   : 'از ' . persian_digits(time_hm($h['start_time'])) . ' تا ' . persian_digits(time_hm($h['end_time'])) ?>
               </span>
             </div>
-            <label class="hours-switch">
+            <label class="hours-state">
               <input
                 type="checkbox"
                 name="closed[<?= $i ?>]"
@@ -140,8 +140,11 @@ render_admin_header('ساعات کاری');
                 data-hours-closed
                 <?= $closed ? 'checked' : '' ?>
               >
-              <span class="hours-switch__ui" aria-hidden="true"></span>
-              <span class="hours-switch__text">تعطیل</span>
+              <span class="hours-state__track" aria-hidden="true">
+                <span class="hours-state__thumb"></span>
+                <span class="hours-state__opt hours-state__opt--open">باز</span>
+                <span class="hours-state__opt hours-state__opt--closed">تعطیل</span>
+              </span>
             </label>
           </header>
 
