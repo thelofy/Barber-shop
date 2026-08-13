@@ -1,19 +1,15 @@
 <?php
 
 /**
- * Instagram glass badge (home landing).
- * Variants: float (header pill) | chip (hero accent).
+ * Instagram follow CTA for home landing (single prominent placement).
  */
-function render_instagram_badge(string $variant = 'float'): void
+function render_instagram_badge(): void
 {
     $username = 'aron_barber';
     $web = 'https://instagram.com/' . $username;
-    $class = 'ig-glass-badge ig-glass-badge--' . ($variant === 'chip' ? 'chip' : 'float');
-    $label = $variant === 'chip' ? '@' . $username : 'ما را در اینستاگرام دنبال کنید';
-    $showHandle = $variant !== 'chip';
     ?>
   <a
-    class="<?= e($class) ?>"
+    class="ig-follow"
     href="<?= e($web) ?>"
     target="_blank"
     rel="noopener noreferrer"
@@ -21,27 +17,33 @@ function render_instagram_badge(string $variant = 'float'): void
     data-ig-user="<?= e($username) ?>"
     aria-label="اینستاگرام Aron — @<?= e($username) ?>"
   >
-    <span class="ig-glass-badge__live" aria-hidden="true">
-      <span class="ig-glass-badge__ping"></span>
-      <span class="ig-glass-badge__dot"></span>
+    <span class="ig-follow__glow" aria-hidden="true"></span>
+    <span class="ig-follow__mark" aria-hidden="true">
+      <span class="ig-follow__live">
+        <span class="ig-follow__ping"></span>
+        <span class="ig-follow__dot"></span>
+      </span>
+      <svg class="ig-follow__icon" width="22" height="22" viewBox="0 0 24 24" focusable="false">
+        <defs>
+          <linearGradient id="ig-grad-follow" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#f09433"/>
+            <stop offset="25%" stop-color="#e6683c"/>
+            <stop offset="50%" stop-color="#dc2743"/>
+            <stop offset="75%" stop-color="#cc2366"/>
+            <stop offset="100%" stop-color="#bc1888"/>
+          </linearGradient>
+        </defs>
+        <path fill="url(#ig-grad-follow)" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
+      </svg>
     </span>
-    <svg class="ig-glass-badge__icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="ig-grad-<?= e($variant) ?>" x1="0%" y1="100%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#f09433"/>
-          <stop offset="25%" stop-color="#e6683c"/>
-          <stop offset="50%" stop-color="#dc2743"/>
-          <stop offset="75%" stop-color="#cc2366"/>
-          <stop offset="100%" stop-color="#bc1888"/>
-        </linearGradient>
-      </defs>
-      <path fill="url(#ig-grad-<?= e($variant) ?>)" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
-    </svg>
-    <span class="ig-glass-badge__copy">
-      <span class="ig-glass-badge__label"><?= e($label) ?></span>
-      <?php if ($showHandle): ?>
-      <span class="ig-glass-badge__handle" dir="ltr">@<?= e($username) ?></span>
-      <?php endif; ?>
+    <span class="ig-follow__copy">
+      <span class="ig-follow__label">ما را در اینستاگرام دنبال کنید</span>
+      <span class="ig-follow__handle" dir="ltr">@<?= e($username) ?></span>
+    </span>
+    <span class="ig-follow__chev" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+        <path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
     </span>
   </a>
     <?php
@@ -68,23 +70,19 @@ function render_header(string $title, array $opts = []): void
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title><?= e($pageTitle) ?></title>
-  <link rel="preload" href="<?= e(base_url('assets/css/style.css?v=fast6')) ?>" as="style">
+  <link rel="preload" href="<?= e(base_url('assets/css/style.css?v=fast7')) ?>" as="style">
   <link rel="preload" href="<?= e(base_url('assets/fonts/estedad-arabic-400-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
   <?php if ($isHome): ?>
   <link rel="preload" href="<?= e(base_url('assets/img/hero-barber.jpg')) ?>" as="image">
   <?php endif; ?>
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=fast6')) ?>">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=fast6')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=fast7')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=fast7')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
   <?php if (!$isHome): ?><div class="noise" aria-hidden="true"></div><?php endif; ?>
   <header class="<?= e($headerClass) ?>">
     <a class="brand" href="<?= e(base_url('index.php')) ?>">ARON</a>
-    <?php if ($isHome): ?>
-    <div class="site-header__ig">
-      <?php render_instagram_badge('float'); ?>
-    </div>
-    <?php else: ?>
+    <?php if (!$isHome): ?>
     <nav class="nav">
       <a class="<?= $nav === 'book' ? 'is-active' : '' ?>" href="<?= e(base_url('book.php')) ?>">رزرو نوبت</a>
       <a class="<?= $nav === 'account' ? 'is-active' : '' ?>" href="<?= e(base_url('account.php')) ?>">نوبت‌های من</a>
@@ -123,16 +121,16 @@ function render_footer(): void
     $needFaDt = in_array($script, ['book.php', 'account.php'], true);
   ?>
   <?php if ($isHomePage): ?>
-  <script src="<?= e(base_url('assets/js/instagram.js?v=fast6')) ?>" defer></script>
+  <script src="<?= e(base_url('assets/js/instagram.js?v=fast7')) ?>" defer></script>
   <?php endif; ?>
   <?php if ($needAppJs): ?>
   <script>
     window.ARON_BOOK_BASE = <?= json_encode(rtrim(base_url('book.php'), '/'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
   </script>
   <?php if ($needFaDt): ?>
-  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=fast6')) ?>" defer></script>
+  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=fast7')) ?>" defer></script>
   <?php endif; ?>
-  <script src="<?= e(base_url('assets/js/app.js?v=fast6')) ?>" defer></script>
+  <script src="<?= e(base_url('assets/js/app.js?v=fast7')) ?>" defer></script>
   <?php endif; ?>
 </body>
 </html>
@@ -159,8 +157,8 @@ function render_admin_header(string $title): void
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title><?= e($title) ?> · ادمین Aron</title>
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=fast6')) ?>">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=fast6')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=fast7')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=fast7')) ?>">
 </head>
 <body class="admin-body">
   <div class="noise" aria-hidden="true"></div>
@@ -208,8 +206,8 @@ function render_admin_footer(): void
 {
     ?>
   </main>
-  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=fast6')) ?>" defer></script>
-  <script src="<?= e(base_url('assets/js/app.js?v=fast6')) ?>" defer></script>
+  <script src="<?= e(base_url('assets/js/fa-datetime.js?v=fast7')) ?>" defer></script>
+  <script src="<?= e(base_url('assets/js/app.js?v=fast7')) ?>" defer></script>
 </body>
 </html>
 <?php
