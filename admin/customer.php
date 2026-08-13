@@ -53,7 +53,19 @@ if (is_post()) {
             redirect('admin/customer.php?id=' . $id);
         }
         $caption = trim($_POST['caption'] ?? '');
-        $taken = $_POST['taken_on'] ?: null;
+        $taken = trim((string) ($_POST['taken_on'] ?? ''));
+        if ($taken === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $taken)) {
+            flash('error', 'تاریخ مراجعه را از لیست نوبت‌ها انتخاب کنید.');
+            redirect('admin/customer.php?id=' . $id);
+        }
+        $chk = db()->prepare(
+            'SELECT 1 FROM appointments WHERE customer_id = ? AND appt_date = ? LIMIT 1'
+        );
+        $chk->execute([$id, $taken]);
+        if (!$chk->fetch()) {
+            flash('error', 'این تاریخ جزو نوبت‌های این مشتری نیست.');
+            redirect('admin/customer.php?id=' . $id);
+        }
         $rel = $GLOBALS['config']['upload']['url'] . '/' . $name;
         db()->prepare(
             'INSERT INTO customer_photos (customer_id, file_path, caption, taken_on) VALUES (?, ?, ?, ?)'
@@ -100,6 +112,15 @@ $photos = db()->prepare('SELECT * FROM customer_photos WHERE customer_id = ? ORD
 $photos->execute([$id]);
 $photoRows = $photos->fetchAll();
 
+// تاریخ‌های یکتای نوبت همین مشتری (برای انتخاب تاریخ عکس)
+$visitDates = [];
+foreach ($history as $h) {
+    $d = (string) $h['appt_date'];
+    if ($d !== '' && !isset($visitDates[$d])) {
+        $visitDates[$d] = $h;
+    }
+}
+
 render_admin_header('پرونده ' . $customer['name']);
 ?>
 <div class="panel form-grid">
@@ -122,20 +143,41 @@ render_admin_header('پرونده ' . $customer['name']);
 
 <div class="panel">
   <h2>عکس اصلاح‌های قبلی</h2>
+  <?php if (!$visitDates): ?>
+    <p class="muted">اول باید برای این مشتری نوبت ثبت شده باشد تا بتوانید تاریخ عکس را انتخاب کنید.</p>
+  <?php else: ?>
   <form method="post" enctype="multipart/form-data" class="form-grid" style="margin-bottom:1rem">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="photo">
     <label>فایل<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label>
     <label>توضیح<input type="text" name="caption"></label>
-    <label>تاریخ<?= input_jalali_date('taken_on', '') ?></label>
+    <label>تاریخ مراجعه
+      <select name="taken_on" required>
+        <option value="">انتخاب از نوبت‌های مشتری</option>
+        <?php foreach ($visitDates as $ymd => $row): ?>
+          <option value="<?= e($ymd) ?>">
+            <?= e(Jalali::formatFromGregorianDate($ymd)) ?>
+            — <?= e($row['service_name']) ?>
+            (<?= e(status_label($row['status'])) ?>)
+          </option>
+        <?php endforeach; ?>
+      </select>
+    </label>
     <button class="btn btn-sm" type="submit">آپلود</button>
   </form>
+  <?php endif; ?>
   <?php if ($photoRows): ?>
     <div class="photo-grid">
       <?php foreach ($photoRows as $p): ?>
         <div>
           <img src="<?= e(base_url($p['file_path'])) ?>" alt="<?= e($p['caption'] ?? '') ?>">
-          <p class="muted" style="font-size:0.8rem"><?= e($p['caption'] ?? '') ?></p>
+          <p class="muted" style="font-size:0.8rem">
+            <?php if (!empty($p['taken_on'])): ?>
+              <?= e(Jalali::formatFromGregorianDate($p['taken_on'])) ?>
+              <?php if (!empty($p['caption'])): ?> · <?php endif; ?>
+            <?php endif; ?>
+            <?= e($p['caption'] ?? '') ?>
+          </p>
           <form method="post">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="del_photo">
