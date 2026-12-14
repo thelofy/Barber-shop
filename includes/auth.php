@@ -22,12 +22,19 @@ function attempt_admin_login(string $username, string $password): bool
     }
     $_SESSION['admin_id'] = (int) $row['id'];
     $_SESSION['admin_user'] = $row['username'];
+    $_SESSION['admin_role'] = $row['role'] ?? 'owner';
+    $_SESSION['admin_salon_id'] = !empty($row['salon_id']) ? (int) $row['salon_id'] : null;
     return true;
 }
 
 function admin_logout(): void
 {
-    unset($_SESSION['admin_id'], $_SESSION['admin_user']);
+    unset(
+        $_SESSION['admin_id'],
+        $_SESSION['admin_user'],
+        $_SESSION['admin_role'],
+        $_SESSION['admin_salon_id']
+    );
 }
 
 function customer_phone_session(): ?string

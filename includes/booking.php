@@ -3,20 +3,48 @@
 require_once __DIR__ . '/jalali.php';
 
 /**
- * منطق اسلات‌ها و رزرو
+ * منطق اسلات‌ها، رزرو و چندپرسنلی (Multi-Tenant & Multi-Staff BookingService)
  */
 final class BookingService
 {
-    public static function activeServices(): array
+    public static function activeServices(?int $salonId = null): array
     {
-        return db()->query(
-            'SELECT * FROM services WHERE is_active = 1 ORDER BY sort_order, id'
-        )->fetchAll();
+        $salonId = $salonId ?? (current_salon()['id'] ?? 1);
+        $stmt = db()->prepare(
+            'SELECT * FROM services WHERE salon_id = ? AND is_active = 1 ORDER BY sort_order, id'
+        );
+        $stmt->execute([$salonId]);
+        return $stmt->fetchAll();
     }
 
-    public static function workingHoursMap(): array
+    public static function activeStaff(?int $salonId = null): array
     {
-        $rows = db()->query('SELECT * FROM working_hours ORDER BY weekday')->fetchAll();
+        $salonId = $salonId ?? (current_salon()['id'] ?? 1);
+        $stmt = db()->prepare(
+            'SELECT * FROM staff WHERE salon_id = ? AND is_active = 1 ORDER BY sort_order, id'
+        );
+        $stmt->execute([$salonId]);
+        return $stmt->fetchAll();
+    }
+
+    public static function workingHoursMap(?int $salonId = null, ?int $staffId = null): array
+    {
+        $salonId = $salonId ?? (current_salon()['id'] ?? 1);
+        if ($staffId) {
+            $stmt = db()->prepare('SELECT * FROM working_hours WHERE salon_id = ? AND staff_id = ? ORDER BY weekday');
+            $stmt->execute([$salonId, $staffId]);
+            $rows = $stmt->fetchAll();
+            if ($rows) {
+                $map = [];
+                foreach ($rows as $r) {
+                    $map[(int) $r['weekday']] = $r;
+                }
+                return $map;
+            }
+        }
+        $stmt = db()->prepare('SELECT * FROM working_hours WHERE salon_id = ? AND staff_id IS NULL ORDER BY weekday');
+        $stmt->execute([$salonId]);
+        $rows = $stmt->fetchAll();
         $map = [];
         foreach ($rows as $r) {
             $map[(int) $r['weekday']] = $r;
@@ -24,11 +52,12 @@ final class BookingService
         return $map;
     }
 
-    public static function bookableDates(?int $daysAhead = null, bool $includeFull = false): array
+    public static function bookableDates(?int $daysAhead = null, bool $includeFull = false, ?int $salonId = null, ?int $staffId = null): array
     {
-        $daysAhead = $daysAhead ?? setting_int('booking_days_ahead', 14);
-        $minHours = setting_int('min_hours_before_book', 2);
-        $hours = self::workingHoursMap();
+        $salonId = $salonId ?? (current_salon()['id'] ?? 1);
+        $daysAhead = $daysAhead ?? setting_int('booking_days_ahead', 14, $salonId);
+        $minHours = setting_int('min_hours_before_book', 2, $salonId);
+        $hours = self::workingHoursMap($salonId, $staffId);
         $out = [];
         $now = time();
         for ($i = 0; $i <= $daysAhead; $i++) {
@@ -39,7 +68,7 @@ final class BookingService
             if (!$wh || (int) $wh['is_closed'] === 1) {
                 continue;
             }
-            $slots = self::slotsForDate($date);
+            $slots = self::slotsForDate($date, null, null, $salonId, $staffId);
             if (!$slots) {
                 continue;
             }
@@ -78,15 +107,16 @@ final class BookingService
         return $out;
     }
 
-    public static function slotsForDate(string $gregorianDate, ?int $durationMinutes = null, ?int $ignoreApptId = null): array
+    public static function slotsForDate(string $gregorianDate, ?int $durationMinutes = null, ?int $ignoreApptId = null, ?int $salonId = null, ?int $staffId = null): array
     {
-        $durationMinutes = $durationMinutes ?? setting_int('default_slot_minutes', 60);
+        $salonId = $salonId ?? (current_salon()['id'] ?? 1);
+        $durationMinutes = $durationMinutes ?? setting_int('default_slot_minutes', 60, $salonId);
         $ts = strtotime($gregorianDate . ' 12:00:00');
         if ($ts === false) {
             return [];
         }
         $wd = Jalali::weekdayFromTs($ts);
-        $hours = self::workingHoursMap();
+        $hours = self::workingHoursMap($salonId, $staffId);
         $wh = $hours[$wd] ?? null;
         if (!$wh || (int) $wh['is_closed'] === 1) {
             return [];
@@ -98,11 +128,11 @@ final class BookingService
             return [];
         }
 
-        $busy = self::busyIntervals($gregorianDate, $ignoreApptId);
-        $blocked = self::blockedIntervals($gregorianDate);
+        $busy = self::busyIntervals($gregorianDate, $ignoreApptId, $salonId, $staffId);
+        $blocked = self::blockedIntervals($gregorianDate, $salonId, $staffId);
         $slotSec = $durationMinutes * 60;
         $slots = [];
-        $minHours = setting_int('min_hours_before_book', 2);
+        $minHours = setting_int('min_hours_before_book', 2, $salonId);
         $now = time();
 
         for ($t = $start; $t + $slotSec <= $end; $t += $slotSec) {
@@ -133,12 +163,16 @@ final class BookingService
         return $slots;
     }
 
-    public static function busyIntervals(string $date, ?int $ignoreApptId = null): array
+    public static function busyIntervals(string $date, ?int $ignoreApptId = null, ?int $salonId = null, ?int $staffId = null): array
     {
-        // done هم اسلات را اشغال می‌کند؛ فقط لغو/رد/حاضرنشد آزاد می‌کنند
+        $salonId = $salonId ?? (current_salon()['id'] ?? 1);
         $sql = "SELECT start_time, duration_minutes FROM appointments
-             WHERE appt_date = ? AND status IN ('pending','confirmed','done')";
-        $params = [$date];
+             WHERE salon_id = ? AND appt_date = ? AND status IN ('pending','confirmed','done')";
+        $params = [$salonId, $date];
+        if ($staffId) {
+            $sql .= ' AND staff_id = ?';
+            $params[] = $staffId;
+        }
         if ($ignoreApptId) {
             $sql .= ' AND id <> ?';
             $params[] = $ignoreApptId;
@@ -154,12 +188,17 @@ final class BookingService
         return $out;
     }
 
-    public static function blockedIntervals(string $date): array
+    public static function blockedIntervals(string $date, ?int $salonId = null, ?int $staffId = null): array
     {
-        $stmt = db()->prepare(
-            'SELECT start_time, end_time FROM blocked_ranges WHERE block_date = ?'
-        );
-        $stmt->execute([$date]);
+        $salonId = $salonId ?? (current_salon()['id'] ?? 1);
+        $sql = 'SELECT start_time, end_time FROM blocked_ranges WHERE salon_id = ? AND block_date = ?';
+        $params = [$salonId, $date];
+        if ($staffId) {
+            $sql .= ' AND (staff_id = ? OR staff_id IS NULL)';
+            $params[] = $staffId;
+        }
+        $stmt = db()->prepare($sql);
+        $stmt->execute($params);
         $out = [];
         foreach ($stmt->fetchAll() as $row) {
             $out[] = ['start' => $row['start_time'], 'end' => $row['end_time']];
@@ -177,13 +216,18 @@ final class BookingService
         return false;
     }
 
-    public static function isSlotFree(string $date, string $start, int $duration, ?int $ignoreApptId = null): bool
+    public static function isSlotFree(string $date, string $start, int $duration, ?int $ignoreApptId = null, ?int $salonId = null, ?int $staffId = null): bool
     {
+        $salonId = $salonId ?? (current_salon()['id'] ?? 1);
         $endTs = strtotime($date . ' ' . $start) + ($duration * 60);
         $end = date('H:i:s', $endTs);
         $sql = "SELECT id, start_time, duration_minutes FROM appointments
-                WHERE appt_date = ? AND status IN ('pending','confirmed','done')";
-        $params = [$date];
+                WHERE salon_id = ? AND appt_date = ? AND status IN ('pending','confirmed','done')";
+        $params = [$salonId, $date];
+        if ($staffId) {
+            $sql .= ' AND staff_id = ?';
+            $params[] = $staffId;
+        }
         if ($ignoreApptId) {
             $sql .= ' AND id <> ?';
             $params[] = $ignoreApptId;
@@ -197,7 +241,7 @@ final class BookingService
                 return false;
             }
         }
-        foreach (self::blockedIntervals($date) as $iv) {
+        foreach (self::blockedIntervals($date, $salonId, $staffId) as $iv) {
             if ($start < $iv['end'] && $end > $iv['start']) {
                 return false;
             }
@@ -205,10 +249,11 @@ final class BookingService
         return true;
     }
 
-    public static function findOrCreateCustomer(string $phone, string $name): int
+    public static function findOrCreateCustomer(string $phone, string $name, ?int $salonId = null): int
     {
-        $stmt = db()->prepare('SELECT id, name FROM customers WHERE phone = ?');
-        $stmt->execute([$phone]);
+        $salonId = $salonId ?? (current_salon()['id'] ?? 1);
+        $stmt = db()->prepare('SELECT id, name FROM customers WHERE salon_id = ? AND phone = ?');
+        $stmt->execute([$salonId, $phone]);
         $row = $stmt->fetch();
         if ($row) {
             if ($name !== '' && $name !== $row['name']) {
@@ -217,31 +262,25 @@ final class BookingService
             }
             return (int) $row['id'];
         }
-        $ins = db()->prepare('INSERT INTO customers (phone, name) VALUES (?, ?)');
-        $ins->execute([$phone, $name]);
+        $ins = db()->prepare('INSERT INTO customers (salon_id, phone, name) VALUES (?, ?, ?)');
+        $ins->execute([$salonId, $phone, $name]);
         return (int) db()->lastInsertId();
     }
 
-    public static function createAppointment(int $customerId, int $serviceId, string $date, string $start): array
+    public static function createAppointment(int $customerId, int $serviceId, string $date, string $start, ?int $staffId = null, ?int $salonId = null): array
     {
-        $svc = db()->prepare('SELECT * FROM services WHERE id = ? AND is_active = 1');
-        $svc->execute([$serviceId]);
+        $salonId = $salonId ?? (current_salon()['id'] ?? 1);
+        $svc = db()->prepare('SELECT * FROM services WHERE id = ? AND salon_id = ? AND is_active = 1');
+        $svc->execute([$serviceId, $salonId]);
         $service = $svc->fetch();
         if (!$service) {
             return ['ok' => false, 'error' => 'خدمت معتبر نیست.'];
         }
         $duration = (int) $service['duration_minutes'];
-        // برای خدمات کوتاه‌تر از اسلات پیش‌فرض، حداقل اسلات را پر می‌کنیم؟ 
-        // طبق توافق: بازه‌ها ۱ ساعته؛ خدمت مدت خودش را دارد ولی در رزرو مشتری اسلات ۱ ساعته انتخاب می‌کند.
-        // اگر خدمت ۱۲۰ دقیقه است، باید ۲ اسلات آزاد باشد.
-        $slotDefault = setting_int('default_slot_minutes', 60);
+        $slotDefault = setting_int('default_slot_minutes', 60, $salonId);
         $bookDuration = max($duration, $slotDefault);
-        // اگر خدمت کوتاه‌تر از اسلات است، همان اسلات ۱ ساعته رزرو می‌شود مگر ادمین بعداً تغییر دهد
-        if ($duration <= $slotDefault) {
-            $bookDuration = $slotDefault;
-        }
 
-        if (!self::isSlotFree($date, $start, $bookDuration)) {
+        if (!self::isSlotFree($date, $start, $bookDuration, null, $salonId, $staffId)) {
             return ['ok' => false, 'error' => 'این بازه دیگر خالی نیست.'];
         }
 
@@ -249,10 +288,10 @@ final class BookingService
         for ($i = 0; $i < 5; $i++) {
             try {
                 $ins = db()->prepare(
-                    'INSERT INTO appointments (code, customer_id, service_id, appt_date, start_time, duration_minutes, status)
-                     VALUES (?, ?, ?, ?, ?, ?, \'pending\')'
+                    'INSERT INTO appointments (salon_id, staff_id, code, customer_id, service_id, appt_date, start_time, duration_minutes, status)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'pending\')'
                 );
-                $ins->execute([$code, $customerId, $serviceId, $date, $start, $bookDuration]);
+                $ins->execute([$salonId, $staffId, $code, $customerId, $serviceId, $date, $start, $bookDuration]);
                 return [
                     'ok' => true,
                     'id' => (int) db()->lastInsertId(),
@@ -267,7 +306,7 @@ final class BookingService
 
     public static function expireStalePending(): void
     {
-        $hours = setting_int('pending_expire_hours', 6);
+        $hours = 6;
         if (db_is_sqlite()) {
             $sql = "UPDATE appointments SET status = 'cancelled', admin_note = 'انقضای خودکار'
                     WHERE status = 'pending'
@@ -291,65 +330,25 @@ final class BookingService
         if (!in_array($appt['status'], ['pending', 'confirmed'], true)) {
             return false;
         }
-        $hours = setting_int('cancel_hours_before', 4);
+        $hours = setting_int('cancel_hours_before', 4, (int)$appt['salon_id']);
         $start = strtotime($appt['appt_date'] . ' ' . $appt['start_time']);
         return $start !== false && $start >= time() + ($hours * 3600);
     }
 
-    public static function notifyWaitlistOnCancel(string $date): void
+    public static function joinWaitlist(int $customerId, int $serviceId, string $date, ?string $preferredTime = null, ?int $salonId = null): array
     {
-        // فقط وقتی واقعاً جایی خالی شده اطلاع بده
-        $slots = self::slotsForDate($date);
-        $free = array_filter($slots, fn($s) => $s['available']);
-        if (!$free) {
-            return;
-        }
-
-        $stmt = db()->prepare(
-            "SELECT w.*, c.phone, c.name, s.name AS service_name
-             FROM waitlist w
-             JOIN customers c ON c.id = w.customer_id
-             JOIN services s ON s.id = w.service_id
-             WHERE w.want_date = ? AND w.status = 'waiting'
-             ORDER BY w.created_at ASC
-             LIMIT 5"
+        $salonId = $salonId ?? (current_salon()['id'] ?? 1);
+        $check = db()->prepare(
+            'SELECT id FROM waitlist WHERE salon_id = ? AND customer_id = ? AND want_date = ? AND status = \'waiting\''
         );
-        $stmt->execute([$date]);
-        $rows = $stmt->fetchAll();
-        if (!$rows) {
-            return;
-        }
-
-        $bookUrl = base_url('book.php?step=time&date=' . urlencode($date));
-        foreach ($rows as $row) {
-            Sms::sendTemplate($row['phone'], 'waitlist_open', [
-                'name' => $row['name'],
-                'service' => $row['service_name'],
-                'date' => Jalali::formatFromGregorianDate($date),
-                'url' => $bookUrl,
-            ]);
-            $u = db()->prepare('UPDATE waitlist SET status = \'notified\', notified_at = ' . sql_now() . ' WHERE id = ?');
-            $u->execute([$row['id']]);
-        }
-    }
-
-    /** ثبت در لیست انتظار — جلوگیری از تکراری */
-    public static function joinWaitlist(int $customerId, int $serviceId, string $date): array
-    {
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-            return ['ok' => false, 'error' => 'تاریخ نامعتبر است.'];
-        }
-        $dup = db()->prepare(
-            "SELECT id FROM waitlist WHERE customer_id = ? AND want_date = ? AND status IN ('waiting','notified') LIMIT 1"
-        );
-        $dup->execute([$customerId, $date]);
-        if ($dup->fetch()) {
+        $check->execute([$salonId, $customerId, $date]);
+        if ($check->fetch()) {
             return ['ok' => true, 'duplicate' => true];
         }
         $ins = db()->prepare(
-            "INSERT INTO waitlist (customer_id, service_id, want_date, status) VALUES (?, ?, ?, 'waiting')"
+            'INSERT INTO waitlist (salon_id, customer_id, service_id, want_date, preferred_time) VALUES (?, ?, ?, ?, ?)'
         );
-        $ins->execute([$customerId, $serviceId, $date]);
+        $ins->execute([$salonId, $customerId, $serviceId, $date, $preferredTime]);
         return ['ok' => true, 'duplicate' => false];
     }
 }

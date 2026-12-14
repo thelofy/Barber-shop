@@ -140,17 +140,22 @@ if ($phone) {
     $cust = db()->prepare('SELECT * FROM customers WHERE phone = ?');
     $cust->execute([$phone]);
     $customer = $cust->fetch();
-    if ($customer) {
-        $stmt = db()->prepare(
-            'SELECT a.*, s.name AS service_name
-             FROM appointments a
-             JOIN services s ON s.id = a.service_id
-             WHERE a.customer_id = ?
-             ORDER BY a.appt_date DESC, a.start_time DESC'
-        );
-        $stmt->execute([$customer['id']]);
+        $salon = current_salon();
+        $sql = 'SELECT a.*, s.name AS service_name, st.name AS staff_name, sal.name AS salon_name
+                FROM appointments a
+                JOIN services s ON s.id = a.service_id
+                LEFT JOIN staff st ON st.id = a.staff_id
+                LEFT JOIN salons sal ON sal.id = a.salon_id
+                WHERE a.customer_id = ?';
+        $params = [$customer['id']];
+        if ($salon) {
+            $sql .= ' AND a.salon_id = ?';
+            $params[] = $salon['id'];
+        }
+        $sql .= ' ORDER BY a.appt_date DESC, a.start_time DESC';
+        $stmt = db()->prepare($sql);
+        $stmt->execute($params);
         $appointments = $stmt->fetchAll();
-    }
 }
 
 $bookable = BookingService::bookableDates();

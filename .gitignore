@@ -22,3 +22,8 @@ config/config.local.php
 assets/Screenshot*
 config/config.host.php
 upload-host/
+
+# Host upload bundles & DB backups
+aron-barber-upload/
+backup database/
+*.zip

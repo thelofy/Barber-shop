@@ -56,16 +56,26 @@ function render_instagram_badge(): void
 
 function render_header(string $title, array $opts = []): void
 {
-    $shop = setting('shop_name', 'Aron');
+    $salon = current_salon();
+    $shop = $salon ? $salon['name'] : 'Aron — پلتفرم نوبت‌دهی سالن‌ها';
     $pageTitle = $title === '' ? $shop : $title . ' · ' . $shop;
-    $bodyClass = $opts['body_class'] ?? '';
+    
+    $genderTheme = $salon ? ('theme-' . $salon['gender']) : 'theme-saas';
+    $customBodyClass = $opts['body_class'] ?? '';
+    $bodyClass = trim("{$genderTheme} {$customBodyClass}");
+    
     $nav = $opts['nav'] ?? '';
-    $isHome = str_contains($bodyClass, 'home');
+    $isHome = str_contains($customBodyClass, 'home') || str_contains($customBodyClass, 'saas-landing');
     $showLogout = !empty($opts['show_logout']);
     $GLOBALS['aron_hide_footer'] = !empty($opts['hide_footer']);
     $flash = take_flash();
     $headerClass = $isHome ? 'site-header site-header--home' : 'site-header';
     $mainClass = $isHome ? 'main main--home' : 'main';
+    
+    // لینک‌های مرتبط با سالن
+    $homeUrl = $salon ? salon_url($salon['slug'], 'index.php') : base_url('index.php');
+    $bookUrl = $salon ? salon_url($salon['slug'], 'book.php') : base_url('index.php#demos');
+    $accountUrl = $salon ? salon_url($salon['slug'], 'account.php') : base_url('admin/login.php');
     ?>
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
@@ -75,27 +85,31 @@ function render_header(string $title, array $opts = []): void
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title><?= e($pageTitle) ?></title>
-  <link rel="preload" href="<?= e(base_url('assets/css/style.css?v=fast11')) ?>" as="style">
+  <link rel="preload" href="<?= e(base_url('assets/css/style.css?v=saas1')) ?>" as="style">
   <link rel="preload" href="<?= e(base_url('assets/fonts/estedad-arabic-400-normal.woff2')) ?>" as="font" type="font/woff2" crossorigin>
-  <?php if ($isHome): ?>
-  <link rel="preload" href="<?= e(base_url('assets/img/hero-barber.jpg')) ?>" as="image">
-  <?php endif; ?>
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=fast11')) ?>">
-  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=fast11')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/fonts.css?v=saas1')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/style.css?v=saas1')) ?>">
+  <link rel="stylesheet" href="<?= e(base_url('assets/css/saas-themes.css?v=saas1')) ?>">
 </head>
 <body class="<?= e($bodyClass) ?>">
-  <?php if (!$isHome): ?><div class="noise" aria-hidden="true"></div><?php endif; ?>
+  <div class="noise" aria-hidden="true"></div>
   <header class="<?= e($headerClass) ?>">
-    <a class="brand" href="<?= e(base_url('index.php')) ?>">ARON</a>
-    <?php if (!$isHome): ?>
+    <a class="brand" href="<?= e($homeUrl) ?>">
+      <?= $salon ? e($salon['name']) : 'ARON <span class="badge-saas">SaaS</span>' ?>
+    </a>
     <nav class="nav">
-      <a class="<?= $nav === 'book' ? 'is-active' : '' ?>" href="<?= e(base_url('book.php')) ?>">رزرو نوبت</a>
-      <a class="<?= $nav === 'account' ? 'is-active' : '' ?>" href="<?= e(base_url('account.php')) ?>">نوبت‌های من</a>
-      <?php if ($showLogout): ?>
-      <a class="nav-logout" href="<?= e(base_url('account.php?logout=1')) ?>">خروج</a>
+      <?php if ($salon): ?>
+        <a class="<?= $nav === 'book' ? 'is-active' : '' ?>" href="<?= e($bookUrl) ?>">رزرو نوبت</a>
+        <a class="<?= $nav === 'account' ? 'is-active' : '' ?>" href="<?= e($accountUrl) ?>">نوبت‌های من</a>
+        <?php if ($showLogout): ?>
+        <a class="nav-logout" href="<?= e(salon_url($salon['slug'], 'account.php?logout=1')) ?>">خروج</a>
+        <?php endif; ?>
+      <?php else: ?>
+        <a class="<?= $nav === 'demos' ? 'is-active' : '' ?>" href="<?= e(base_url('index.php#demos')) ?>">مشاهده دموها</a>
+        <a class="<?= $nav === 'register' ? 'is-active' : '' ?>" href="<?= e(base_url('register.php')) ?>" style="color:var(--amber);font-weight:700">ثبت سالن جدید</a>
+        <a class="<?= $nav === 'login' ? 'is-active' : '' ?>" href="<?= e(base_url('admin/login.php')) ?>">ورود مدیران</a>
       <?php endif; ?>
     </nav>
-    <?php endif; ?>
   </header>
   <main class="<?= e($mainClass) ?>">
 <?php if ($flash): ?>
@@ -105,18 +119,25 @@ function render_header(string $title, array $opts = []): void
 
 function render_footer(): void
 {
-    $phone = setting('shop_phone', '');
-    $address = setting('shop_address', '');
-    $maps = setting('shop_maps_url', '');
+    $salon = current_salon();
+    $shop = $salon ? $salon['name'] : 'سامانه نوبت‌دهی هوشمند آرون (Aron)';
+    $phone = $salon ? $salon['phone'] : setting('shop_phone', '');
+    $address = $salon ? $salon['address'] : setting('shop_address', '');
+    $maps = $salon ? $salon['map_link'] : setting('shop_maps_url', '');
     $hideFooter = !empty($GLOBALS['aron_hide_footer']);
     ?>
   </main>
   <?php if (!$hideFooter): ?>
   <footer class="site-footer">
-    <div class="footer-brand">ARON</div>
+    <div class="footer-brand"><?= e($shop) ?></div>
     <?php if ($address): ?><p><?= e($address) ?></p><?php endif; ?>
     <?php if ($phone): ?><p><a href="tel:<?= e($phone) ?>"><?= e(persian_digits($phone)) ?></a></p><?php endif; ?>
     <?php if ($maps): ?><p><a class="maps-link" href="<?= e($maps) ?>" target="_blank" rel="noopener">مسیریابی روی نقشه</a></p><?php endif; ?>
+    <?php if ($salon): ?>
+      <p style="margin-top:1rem;font-size:0.8rem;opacity:0.65">
+        قدرت‌گرفته از <a href="<?= e(base_url('index.php')) ?>" style="color:inherit;text-decoration:underline">پلتفرم سالن‌های آرون</a>
+      </p>
+    <?php endif; ?>
   </footer>
   <?php endif; ?>
   <?php
@@ -148,6 +169,7 @@ function render_admin_header(string $title): void
     $script = basename($_SERVER['SCRIPT_NAME'] ?? '');
     $items = [
         ['href' => 'admin/index.php', 'file' => 'index.php', 'label' => 'نوبت‌ها', 'hint' => 'تقویم روز'],
+        ['href' => 'admin/staff.php', 'file' => 'staff.php', 'label' => 'پرسنل', 'hint' => 'مدیریت و پورسانت'],
         ['href' => 'admin/hours.php', 'file' => 'hours.php', 'label' => 'ساعات', 'hint' => 'ساعات کاری'],
         ['href' => 'admin/services.php', 'file' => 'services.php', 'label' => 'خدمات', 'hint' => 'لیست خدمات'],
         ['href' => 'admin/customers.php', 'file' => 'customers.php', 'label' => 'مشتریان', 'hint' => 'پرونده‌ها'],

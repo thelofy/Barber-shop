@@ -1,0 +1,867 @@
+/* ==========================================================================
+   be vaght (به وقت) — Landing Page Styles
+   Matching exact UI mockup from user design
+   ========================================================================== */
+
+:root {
+  --bv-dark: #0f0b0d;
+  --bv-dark-surface: #171215;
+  --bv-dark-card: rgba(28, 22, 26, 0.85);
+  --bv-rose: #ea7a95;
+  --bv-rose-gradient: linear-gradient(135deg, #f392ab 0%, #e06c88 100%);
+  --bv-rose-glow: rgba(234, 122, 149, 0.4);
+  --bv-gold: #d89f58;
+  --bv-text-light: #f5f0f3;
+  --bv-text-muted: #9f8c95;
+  --bv-light-bg: #faf7f5;
+  --bv-light-card: #ffffff;
+  --bv-light-border: #ede6e3;
+  --bv-light-text: #241c20;
+  --bv-light-sub: #6c5d64;
+  --bv-radius-card: 22px;
+  --bv-radius-pill: 999px;
+  --bv-font: "Estedad", "Vazirmatn", -apple-system, sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body.bevaght-body {
+  font-family: var(--bv-font);
+  background-color: var(--bv-light-bg);
+  color: var(--bv-light-text);
+  line-height: 1.6;
+  direction: rtl;
+  text-align: right;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ==========================================================================
+   Header / Navigation
+   ========================================================================== */
+.bv-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  padding: 1.25rem 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bv-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.bv-logo-icon {
+  width: 44px;
+  height: 44px;
+}
+
+.bv-brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.bv-brand-en {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.45rem;
+  letter-spacing: -0.5px;
+  color: #ffffff;
+  line-height: 1.1;
+}
+
+.bv-brand-fa {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--bv-rose);
+  line-height: 1;
+}
+
+.bv-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  list-style: none;
+}
+
+.bv-nav-link {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.95rem;
+  font-weight: 500;
+  transition: color 0.2s ease;
+  position: relative;
+  padding-bottom: 4px;
+}
+
+.bv-nav-link:hover,
+.bv-nav-link.is-active {
+  color: #ffffff;
+}
+
+.bv-nav-link.is-active::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #ffffff;
+  border-radius: 2px;
+}
+
+.bv-btn-login {
+  background: rgba(25, 20, 24, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  padding: 0.55rem 1.6rem;
+  border-radius: var(--bv-radius-pill);
+  font-size: 0.9rem;
+  font-weight: 600;
+  backdrop-filter: blur(12px);
+  transition: all 0.25s ease;
+}
+
+.bv-btn-login:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.45);
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   Hero Section
+   ========================================================================== */
+.bv-hero-section {
+  position: relative;
+  background-color: var(--bv-dark);
+  background-image: 
+    radial-gradient(ellipse at 80% 20%, rgba(234, 122, 149, 0.18) 0%, transparent 60%),
+    radial-gradient(ellipse at 20% 70%, rgba(216, 159, 88, 0.12) 0%, transparent 55%),
+    url('../img/bevaght/hero-bg.jpg');
+  background-size: cover;
+  background-position: center top;
+  min-height: 640px;
+  padding: 7.5rem 2.5rem 4rem;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.bv-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(15, 11, 13, 0.65) 0%, rgba(15, 11, 13, 0.88) 100%);
+  pointer-events: none;
+}
+
+.bv-hero-container {
+  position: relative;
+  z-index: 2;
+  max-width: 1240px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.15fr 0.95fr;
+  align-items: center;
+  gap: 3rem;
+}
+
+.bv-hero-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.bv-hero-kicker {
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.85);
+  margin-bottom: 1.25rem;
+  letter-spacing: 0.2px;
+}
+
+.bv-hero-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.bv-hero-brand-row .bv-logo-icon {
+  width: 68px;
+  height: 68px;
+}
+
+.bv-hero-brand-name {
+  font-family: 'Outfit', sans-serif;
+  font-size: 3.2rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1;
+  letter-spacing: -1px;
+}
+
+.bv-hero-brand-fa {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--bv-rose);
+  margin-right: 0.5rem;
+}
+
+.bv-hero-title {
+  font-size: clamp(2rem, 3.8vw, 2.9rem);
+  font-weight: 800;
+  line-height: 1.3;
+  margin-bottom: 1.25rem;
+  color: #ffffff;
+}
+
+.bv-hero-desc {
+  font-size: 1.05rem;
+  color: rgba(255, 255, 255, 0.78);
+  line-height: 1.85;
+  max-width: 580px;
+  margin-bottom: 2.25rem;
+}
+
+.bv-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: 2.75rem;
+  flex-wrap: wrap;
+}
+
+.bv-btn-primary {
+  background: var(--bv-rose-gradient);
+  color: #261118;
+  font-weight: 700;
+  font-size: 1.02rem;
+  padding: 0.85rem 2.2rem;
+  border-radius: var(--bv-radius-pill);
+  box-shadow: 0 6px 24px var(--bv-rose-glow);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.25s ease;
+  border: none;
+  cursor: pointer;
+}
+
+.bv-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(234, 122, 149, 0.55);
+}
+
+.bv-btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 1rem;
+  padding: 0.85rem 2rem;
+  border-radius: var(--bv-radius-pill);
+  backdrop-filter: blur(10px);
+  transition: all 0.25s ease;
+}
+
+.bv-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.bv-trust-badges {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.bv-trust-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bv-trust-badge svg {
+  width: 18px;
+  height: 18px;
+  color: var(--bv-rose);
+}
+
+/* Hero devices visual (Laptop + Phone) */
+.bv-hero-visual {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.bv-hero-visual img {
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+  transition: transform 0.4s ease;
+}
+
+.bv-hero-visual:hover img {
+  transform: scale(1.02);
+}
+
+/* ==========================================================================
+   5 Value-Proposition Cards Strip
+   ========================================================================== */
+.bv-cards-strip-section {
+  padding: 3.5rem 2rem;
+  background-color: var(--bv-light-bg);
+}
+
+.bv-cards-grid {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1.25rem;
+}
+
+.bv-feature-card {
+  background: var(--bv-light-card);
+  border: 1px solid var(--bv-light-border);
+  border-radius: 20px;
+  padding: 2rem 1.25rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03);
+}
+
+.bv-feature-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(234, 122, 149, 0.4);
+  box-shadow: 0 12px 32px rgba(234, 122, 149, 0.1);
+}
+
+.bv-card-icon-bubble {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #fdf2f4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+  color: var(--bv-rose);
+  transition: transform 0.3s ease;
+}
+
+.bv-feature-card:hover .bv-card-icon-bubble {
+  transform: scale(1.1);
+  background: var(--bv-rose-gradient);
+  color: #ffffff;
+}
+
+.bv-card-icon-bubble svg {
+  width: 26px;
+  height: 26px;
+}
+
+.bv-feature-card h3 {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--bv-light-text);
+  margin-bottom: 0.65rem;
+}
+
+.bv-feature-card p {
+  font-size: 0.88rem;
+  color: var(--bv-light-sub);
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* ==========================================================================
+   Dual Engine Showcase Section (موتور دوگانه مردانه / زنانه)
+   ========================================================================== */
+.bv-dual-engine-section {
+  padding: 3rem 2rem 4.5rem;
+  background-color: var(--bv-light-bg);
+}
+
+.bv-dual-container {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.bv-dual-split-card {
+  position: relative;
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.12);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 380px;
+}
+
+/* Left: Men */
+.bv-dual-side {
+  position: relative;
+  padding: 3.5rem 3rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+}
+
+.bv-dual-side--men {
+  background-image: url('../img/bevaght/dual-men.jpg');
+  color: #ffffff;
+}
+
+.bv-dual-side--men::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(16, 13, 14, 0.82) 0%, rgba(25, 20, 22, 0.65) 100%);
+}
+
+/* Right: Women */
+.bv-dual-side--women {
+  background-image: url('../img/bevaght/dual-women.jpg');
+  color: #26161f;
+}
+
+.bv-dual-side--women::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 242, 246, 0.85) 0%, rgba(255, 230, 238, 0.72) 100%);
+}
+
+.bv-dual-content {
+  position: relative;
+  z-index: 2;
+  max-width: 380px;
+}
+
+.bv-dual-title {
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.3;
+  margin-bottom: 0.75rem;
+}
+
+.bv-dual-side--women .bv-dual-title {
+  color: #2d1822;
+}
+
+.bv-dual-desc {
+  font-size: 0.98rem;
+  line-height: 1.7;
+  margin-bottom: 1.75rem;
+  opacity: 0.9;
+}
+
+.bv-dual-side--women .bv-dual-desc {
+  color: #5d4551;
+}
+
+.bv-dual-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.bv-btn-dual-men {
+  background: rgba(20, 16, 18, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  padding: 0.7rem 1.8rem;
+  border-radius: var(--bv-radius-pill);
+  font-weight: 700;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  backdrop-filter: blur(8px);
+  transition: all 0.25s ease;
+}
+
+.bv-btn-dual-men:hover {
+  background: #ffffff;
+  color: #120e10;
+  border-color: #ffffff;
+}
+
+.bv-btn-dual-women {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(234, 122, 149, 0.4);
+  color: #c4476a;
+  padding: 0.7rem 1.8rem;
+  border-radius: var(--bv-radius-pill);
+  font-weight: 700;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  backdrop-filter: blur(8px);
+  transition: all 0.25s ease;
+}
+
+.bv-btn-dual-women:hover {
+  background: var(--bv-rose-gradient);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+/* Palette dots */
+.bv-palette-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.bv-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: inline-block;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+/* Center switcher badge */
+.bv-dual-center-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  width: 52px;
+  height: 52px;
+  background: #ffffff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  font-weight: bold;
+  color: #241c20;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  border: 3px solid #f6eff2;
+}
+
+/* ==========================================================================
+   Mobile Experience Section (رابط کاربری مدرن و آسان)
+   ========================================================================== */
+.bv-mobile-section {
+  padding: 4.5rem 2rem 5.5rem;
+  background-color: var(--bv-light-bg);
+}
+
+.bv-mobile-container {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 4rem;
+}
+
+.bv-mobile-visual {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.bv-mobile-visual img {
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.15));
+}
+
+.bv-mobile-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.bv-mobile-kicker {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--bv-rose);
+  margin-bottom: 0.85rem;
+}
+
+.bv-mobile-title {
+  font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--bv-light-text);
+  margin-bottom: 1.25rem;
+}
+
+.bv-mobile-desc {
+  font-size: 1.05rem;
+  color: var(--bv-light-sub);
+  line-height: 1.85;
+  margin-bottom: 2rem;
+}
+
+.bv-checklist {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 2.5rem;
+}
+
+.bv-check-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--bv-light-text);
+}
+
+.bv-check-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fcecef;
+  color: var(--bv-rose);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+
+.bv-btn-demo {
+  background: var(--bv-rose-gradient);
+  color: #2d111b;
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 0.85rem 2.2rem;
+  border-radius: var(--bv-radius-pill);
+  box-shadow: 0 6px 24px var(--bv-rose-glow);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  transition: all 0.25s ease;
+}
+
+.bv-btn-demo:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(234, 122, 149, 0.5);
+}
+
+/* ==========================================================================
+   Bottom CTA Banner Section
+   ========================================================================== */
+.bv-cta-section {
+  position: relative;
+  background-color: var(--bv-dark);
+  background-image: 
+    radial-gradient(ellipse at 50% 50%, rgba(234, 122, 149, 0.15) 0%, transparent 60%),
+    url('../img/bevaght/cta-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  padding: 5.5rem 2rem 5rem;
+  text-align: center;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.bv-cta-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 10, 12, 0.88);
+}
+
+.bv-cta-content {
+  position: relative;
+  z-index: 2;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.bv-cta-pill {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.35rem 1.1rem;
+  border-radius: var(--bv-radius-pill);
+  margin-bottom: 1.5rem;
+}
+
+.bv-cta-title {
+  font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+  font-weight: 800;
+  margin-bottom: 0.85rem;
+  line-height: 1.35;
+}
+
+.bv-cta-sub {
+  font-size: 1.05rem;
+  color: rgba(255, 255, 255, 0.75);
+  margin-bottom: 2.25rem;
+}
+
+.bv-calligraphy {
+  position: absolute;
+  bottom: 2.5rem;
+  left: 3rem;
+  z-index: 2;
+  font-family: serif;
+  font-size: 1.25rem;
+  color: rgba(255, 255, 255, 0.45);
+  font-style: italic;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Footer
+   ========================================================================== */
+.bv-footer {
+  background-color: #0b080a;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 2.25rem 2.5rem;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.9rem;
+}
+
+.bv-footer-container {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.bv-footer-links {
+  display: flex;
+  gap: 1.75rem;
+  list-style: none;
+}
+
+.bv-footer-links a:hover {
+  color: #ffffff;
+}
+
+.bv-footer-socials {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.bv-footer-socials a {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.bv-footer-socials a:hover {
+  background: var(--bv-rose);
+  color: #ffffff;
+}
+
+.bv-copyright {
+  font-size: 0.82rem;
+  opacity: 0.6;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .bv-hero-container {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .bv-hero-content {
+    align-items: center;
+  }
+  .bv-hero-desc {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .bv-cards-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .bv-dual-split-card {
+    grid-template-columns: 1fr;
+  }
+  .bv-dual-center-badge {
+    display: none;
+  }
+  .bv-mobile-container {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .bv-mobile-content {
+    align-items: center;
+  }
+}
+
+@media (max-width: 768px) {
+  .bv-header {
+    padding: 1rem 1.25rem;
+  }
+  .bv-nav-links {
+    display: none;
+  }
+  .bv-hero-section {
+    padding: 6rem 1.25rem 3rem;
+  }
+  .bv-cards-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .bv-footer-container {
+    flex-direction: column;
+    text-align: center;
+  }
+  .bv-calligraphy {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .bv-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .bv-trust-badges {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+}

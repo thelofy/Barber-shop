@@ -1,19 +1,21 @@
 <?php
 require __DIR__ . '/includes/bootstrap.php';
 
+$salon = require_salon();
+$salonId = (int) $salon['id'];
+$staffList = BookingService::activeStaff($salonId);
+$selectedStaff = (int) ($_GET['staff'] ?? ($_POST['staff'] ?? 0));
+
 try {
     $step = $_GET['step'] ?? 'date';
-    $dates = BookingService::bookableDates(null, true);
-    $services = BookingService::activeServices();
+    $dates = BookingService::bookableDates(null, true, $salonId, $selectedStaff ?: null);
+    $services = BookingService::activeServices($salonId);
 } catch (Throwable $e) {
     http_response_code(503);
     header('Content-Type: text/html; charset=utf-8');
-    echo '<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>نصب ناقص</title></head><body style="font-family:sans-serif;padding:2rem;line-height:1.8">';
-    echo '<h1>دیتابیس هنوز آماده نیست</h1>';
-    echo '<p>جدول‌ها ساخته نشده‌اند. فایل <code>sql/schema.sql</code> را در phpMyAdmin ایمپورت کنید.</p>';
-    if (!empty($GLOBALS['config']['app']['debug'])) {
-        echo '<pre style="background:#111;color:#eee;padding:1rem;overflow:auto">' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</pre>';
-    }
+    echo '<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>خطای سیستم</title></head><body style="font-family:sans-serif;padding:2rem;line-height:1.8">';
+    echo '<h1>سیستم در حال به‌روزرسانی است</h1>';
+    echo '<p>' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8') . '</p>';
     echo '</body></html>';
     exit;
 }
@@ -33,21 +35,21 @@ if (is_post()) {
         $serviceId = (int) ($_POST['service'] ?? 0);
         if (!$phone || $name === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !$serviceId) {
             flash('error', 'اطلاعات لیست انتظار ناقص است.');
-            redirect('book.php?step=waitlist&date=' . urlencode($date));
+            redirect(salon_url($salon['slug'], 'book.php?step=waitlist&date=' . urlencode($date)));
         }
-    $cid = BookingService::findOrCreateCustomer($phone, $name);
-    set_customer_phone_session($phone);
-    $joined = BookingService::joinWaitlist($cid, $serviceId, $date);
+        $cid = BookingService::findOrCreateCustomer($phone, $name, $salonId);
+        set_customer_phone_session($phone);
+        $joined = BookingService::joinWaitlist($cid, $serviceId, $date, null, $salonId);
         if (!$joined['ok']) {
             flash('error', $joined['error'] ?? 'ثبت لیست انتظار ناموفق بود.');
-            redirect('book.php?step=waitlist&date=' . urlencode($date));
+            redirect(salon_url($salon['slug'], 'book.php?step=waitlist&date=' . urlencode($date)));
         }
         if (!empty($joined['duplicate'])) {
             flash('ok', 'قبلاً برای این روز ثبت شده‌اید. به‌محض خالی شدن، پیامک خودکار می‌گیرید.');
         } else {
             flash('ok', 'ثبت شد. به‌محض خالی شدن نوبت، پیامک خودکار با لینک رزرو برایتان می‌آید.');
         }
-        redirect('book.php');
+        redirect(salon_url($salon['slug'], 'book.php'));
     }
 
     $phone = normalize_phone($_POST['phone'] ?? '');
@@ -58,22 +60,22 @@ if (is_post()) {
 
     if (!$phone || $name === '' || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $time) || !$serviceId) {
         flash('error', 'لطفاً همه فیلدها را درست پر کنید.');
-        redirect('book.php');
+        redirect(salon_url($salon['slug'], 'book.php'));
     }
     if (strlen($time) === 5) {
         $time .= ':00';
     }
 
-    $cid = BookingService::findOrCreateCustomer($phone, $name);
+    $cid = BookingService::findOrCreateCustomer($phone, $name, $salonId);
     set_customer_phone_session($phone);
-    $result = BookingService::createAppointment($cid, $serviceId, $date, $time);
+    $result = BookingService::createAppointment($cid, $serviceId, $date, $time, $selectedStaff ?: null, $salonId);
     if (!$result['ok']) {
         flash('error', $result['error']);
-        redirect('book.php?step=time&date=' . urlencode($date));
+        redirect(salon_url($salon['slug'], 'book.php?step=time&date=' . urlencode($date) . ($selectedStaff ? '&staff=' . $selectedStaff : '')));
     }
 
     $svcName = '';
-    foreach (BookingService::activeServices() as $s) {
+    foreach ($services as $s) {
         if ((int) $s['id'] === $serviceId) {
             $svcName = $s['name'];
             break;
@@ -85,18 +87,9 @@ if (is_post()) {
         'date' => Jalali::formatFromGregorianDate($date),
         'time' => time_hm($time),
     ]);
-    Sms::notifyAdmin('admin_pending', [
-        'name' => $name,
-        'phone' => $phone,
-        'service' => $svcName,
-        'date' => Jalali::formatFromGregorianDate($date),
-        'time' => time_hm($time),
-        'code' => $result['code'] ?? '',
-        'url' => base_url('admin/index.php?view=all&status=pending'),
-    ]);
     set_customer_phone_session($phone);
     flash('ok', 'نوبت شما ثبت شد و در حال بررسی است. نتیجه از طریق پیامک اطلاع داده می‌شود.');
-    redirect('account.php?code=' . urlencode($result['code']));
+    redirect(salon_url($salon['slug'], 'account.php?code=' . urlencode($result['code'])));
 }
 
 // اگر روز پر است برای waitlist
@@ -167,6 +160,24 @@ if ($selectedService) {
 
 <?php if ($step === 'date' || $step === ''): ?>
   <section class="wizard-body">
+    <?php if (count($staffList) > 1): ?>
+      <div style="margin-bottom:1.5rem">
+        <label style="font-size:0.9rem;font-weight:700;display:block;margin-bottom:0.6rem">
+          ✂️ انتخاب متخصص دلخواه:
+        </label>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <a class="chip <?= $selectedStaff === 0 ? 'is-active' : '' ?>" href="<?= e(salon_url($salon['slug'], 'book.php?step=date&staff=0')) ?>" style="<?= $selectedStaff === 0 ? 'background:var(--amber);color:#12100e;font-weight:700' : '' ?>">
+            ✨ همه متخصصین (اولین وقت خالی)
+          </a>
+          <?php foreach ($staffList as $st): ?>
+            <a class="chip <?= $selectedStaff === (int)$st['id'] ? 'is-active' : '' ?>" href="<?= e(salon_url($salon['slug'], 'book.php?step=date&staff=' . $st['id'])) ?>" style="<?= $selectedStaff === (int)$st['id'] ? 'background:var(--amber);color:#12100e;font-weight:700' : '' ?>">
+              👤 <?= e($st['name']) ?> <small style="opacity:0.85">(<?= e($st['specialty']) ?>)</small>
+            </a>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    <?php endif; ?>
+
     <h2>روز مورد نظر را انتخاب کنید</h2>
     <?php if (!$dates): ?>
       <p class="empty">فعلاً روز قابل رزروی نیست. بعداً دوباره سر بزنید یا تماس بگیرید.</p>
@@ -177,9 +188,10 @@ if ($selectedService) {
           foreach ($dates as $i => $d):
           [$jy, $jm, $jd] = array_map('intval', explode('-', $d['jalali']));
           $isFull = !empty($d['is_full']);
+          $staffParam = $selectedStaff ? '&staff=' . $selectedStaff : '';
           $href = $isFull
-            ? base_url('book.php?step=waitlist&date=' . urlencode($d['gregorian']))
-            : base_url('book.php?step=time&date=' . urlencode($d['gregorian']));
+            ? salon_url($salon['slug'], 'book.php?step=waitlist&date=' . urlencode($d['gregorian']) . $staffParam)
+            : salon_url($salon['slug'], 'book.php?step=time&date=' . urlencode($d['gregorian']) . $staffParam);
           $isSoon = !$isFull && !$soonShown;
           if ($isSoon) {
               $soonShown = true;

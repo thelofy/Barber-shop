@@ -30,42 +30,128 @@ function base_url(string $path = ''): string
     return $base . '/' . ltrim($path, '/');
 }
 
-function setting(string $key, ?string $default = null): ?string
+function get_salon_by_slug(string $slug): ?array
 {
-    static $cache = null;
-    if ($cache === null) {
-        $cache = [];
+    static $cache = [];
+    if (isset($cache[$slug])) {
+        return $cache[$slug];
+    }
+    $stmt = db()->prepare('SELECT * FROM salons WHERE slug = ? AND is_active = 1 LIMIT 1');
+    $stmt->execute([$slug]);
+    $row = $stmt->fetch();
+    return $cache[$slug] = ($row ?: null);
+}
+
+function get_salon_by_id(int $id): ?array
+{
+    static $cache = [];
+    if (isset($cache[$id])) {
+        return $cache[$id];
+    }
+    $stmt = db()->prepare('SELECT * FROM salons WHERE id = ? AND is_active = 1 LIMIT 1');
+    $stmt->execute([$id]);
+    $row = $stmt->fetch();
+    return $cache[$id] = ($row ?: null);
+}
+
+function current_salon(): ?array
+{
+    static $current = false;
+    if ($current !== false) {
+        return $current;
+    }
+
+    // 1. از پارامتر GET (مثلاً salon=aron-barber یا slug=aron-barber)
+    $slug = trim((string) ($_GET['salon'] ?? ($_GET['slug'] ?? '')));
+    if ($slug !== '') {
+        $salon = get_salon_by_slug($slug);
+        if ($salon) {
+            return $current = $salon;
+        }
+    }
+
+    // 2. تنها در صورتی که داخل پوشه /admin هستیم از نشست ادمین استفاده شود
+    $script = $_SERVER['SCRIPT_NAME'] ?? '';
+    if (str_contains($script, '/admin') && !empty($_SESSION['admin_salon_id'])) {
+        $salon = get_salon_by_id((int) $_SESSION['admin_salon_id']);
+        if ($salon) {
+            return $current = $salon;
+        }
+    }
+
+    return $current = null;
+}
+
+function require_salon(): array
+{
+    $s = current_salon();
+    if (!$s) {
+        // سالن اول را به عنوان پیش‌فرض برگردانیم یا به لندینگ هدایت کنیم
+        $first = db()->query('SELECT * FROM salons WHERE is_active = 1 ORDER BY id ASC LIMIT 1')->fetch();
+        if ($first) {
+            return $first;
+        }
+        redirect('index.php');
+    }
+    return $s;
+}
+
+function salon_url(string $slug, string $path = ''): string
+{
+    $cleanPath = ltrim($path, '/');
+    if ($cleanPath === '' || $cleanPath === 'index.php') {
+        return base_url("salon.php?slug={$slug}");
+    }
+    $separator = str_contains($cleanPath, '?') ? '&' : '?';
+    return base_url("{$cleanPath}{$separator}salon={$slug}");
+}
+
+function setting(string $key, ?string $default = null, ?int $salonId = null): ?string
+{
+    if ($salonId === null) {
+        $cs = current_salon();
+        $salonId = $cs ? (int) $cs['id'] : 1;
+    }
+    static $cache = [];
+    if (!isset($cache[$salonId])) {
+        $cache[$salonId] = [];
         try {
-            $rows = db()->query('SELECT setting_key, setting_value FROM settings')->fetchAll();
+            $stmt = db()->prepare('SELECT setting_key, setting_value FROM settings WHERE salon_id = ?');
+            $stmt->execute([$salonId]);
+            $rows = $stmt->fetchAll();
             foreach ($rows as $row) {
-                $cache[$row['setting_key']] = $row['setting_value'];
+                $cache[$salonId][$row['setting_key']] = $row['setting_value'];
             }
         } catch (Throwable $e) {
             return $default;
         }
     }
-    return $cache[$key] ?? $default;
+    return $cache[$salonId][$key] ?? $default;
 }
 
-function setting_int(string $key, int $default): int
+function setting_int(string $key, int $default, ?int $salonId = null): int
 {
-    return (int) (setting($key, (string) $default) ?? $default);
+    return (int) (setting($key, (string) $default, $salonId) ?? $default);
 }
 
-function set_setting(string $key, string $value): void
+function set_setting(string $key, string $value, ?int $salonId = null): void
 {
+    if ($salonId === null) {
+        $cs = current_salon();
+        $salonId = $cs ? (int) $cs['id'] : 1;
+    }
     if (db_is_sqlite()) {
         $stmt = db()->prepare(
-            'INSERT INTO settings (setting_key, setting_value) VALUES (?, ?)
-             ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value'
+            'INSERT INTO settings (salon_id, setting_key, setting_value) VALUES (?, ?, ?)
+             ON CONFLICT(salon_id, setting_key) DO UPDATE SET setting_value = excluded.setting_value'
         );
     } else {
         $stmt = db()->prepare(
-            'INSERT INTO settings (setting_key, setting_value) VALUES (?, ?)
+            'INSERT INTO settings (salon_id, setting_key, setting_value) VALUES (?, ?, ?)
              ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)'
         );
     }
-    $stmt->execute([$key, $value]);
+    $stmt->execute([$salonId, $key, $value]);
 }
 
 function flash(string $type, string $message): void

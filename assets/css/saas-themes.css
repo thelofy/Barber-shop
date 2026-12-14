@@ -1,0 +1,331 @@
+/* Aron SaaS — Multi-Tenant Themes (Men & Women & Platform) */
+
+/* ۱. استایل کلی پلتفرم و نشانگر SaaS */
+.badge-saas {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, #e5a458, #c47a3a);
+  color: #1a1614;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  vertical-align: middle;
+  margin-right: 0.35rem;
+  letter-spacing: 0.5px;
+}
+
+/* ۲. تم آقایان (Men Barbershop Theme - Dark & Gold) */
+body.theme-men {
+  --bg-base: #12100e;
+  --text: #f5f0eb;
+  --text-secondary: #c8beb4;
+  --muted: #8e8276;
+  --label: #ffffff;
+  --accent: #d4954b;
+  --amber: #e5a458;
+  --amber-deep: #b3732e;
+  --amber-glow: rgba(229, 164, 88, 0.45);
+  --lg-fill: rgba(28, 24, 21, 0.92);
+  --lg-fill-strong: rgba(36, 31, 27, 0.96);
+  --lg-fill-clear: rgba(45, 38, 33, 0.75);
+  --lg-stroke: rgba(95, 80, 68, 0.55);
+  --lg-stroke-soft: rgba(75, 62, 52, 0.4);
+  --lg-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  background-color: #12100e;
+  color: #f5f0eb;
+}
+
+body.theme-men .site-header {
+  background: rgba(18, 16, 14, 0.85);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(85, 70, 58, 0.4);
+}
+
+body.theme-men .card,
+body.theme-men .panel,
+body.theme-men .hero-panel,
+body.theme-men .login-box,
+body.theme-men .appt-card {
+  background: var(--lg-fill);
+  border: 1px solid var(--lg-stroke);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+body.theme-men .btn-amber {
+  background: linear-gradient(135deg, #e5a458, #c47a3a);
+  color: #12100e;
+  font-weight: 700;
+  box-shadow: 0 4px 18px var(--amber-glow);
+}
+
+body.theme-men .btn-amber:hover {
+  background: linear-gradient(135deg, #f0b46d, #d48a47);
+  box-shadow: 0 6px 24px var(--amber-glow);
+}
+
+/* ۳. تم بانوان (Women Luxury Beauty Salon - Rose Gold & Pearl) */
+body.theme-women {
+  --bg-base: #faf4f6;
+  --text: #2f2229;
+  --text-secondary: #5e4653;
+  --muted: #947587;
+  --label: #20131b;
+  --accent: #c44d78;
+  --amber: #d95886;
+  --amber-deep: #a83660;
+  --amber-glow: rgba(217, 88, 134, 0.35);
+  --lg-fill: rgba(255, 250, 252, 0.94);
+  --lg-fill-strong: rgba(255, 245, 248, 0.98);
+  --lg-fill-clear: rgba(255, 240, 245, 0.8);
+  --lg-stroke: rgba(235, 205, 220, 0.7);
+  --lg-stroke-soft: rgba(240, 218, 228, 0.5);
+  --lg-shadow: 0 10px 30px rgba(138, 70, 95, 0.08);
+  background-color: #faf4f6;
+  color: #2f2229;
+}
+
+body.theme-women .site-header {
+  background: rgba(255, 250, 252, 0.88);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(235, 205, 220, 0.6);
+}
+
+body.theme-women .card,
+body.theme-women .panel,
+body.theme-women .hero-panel,
+body.theme-women .login-box,
+body.theme-women .appt-card {
+  background: var(--lg-fill);
+  border: 1px solid var(--lg-stroke);
+  box-shadow: 0 8px 32px rgba(180, 100, 130, 0.1);
+}
+
+body.theme-women .btn-amber {
+  background: linear-gradient(135deg, #e06692, #c44d78);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 18px var(--amber-glow);
+}
+
+body.theme-women .btn-amber:hover {
+  background: linear-gradient(135deg, #eb77a1, #d45985);
+  box-shadow: 0 6px 24px var(--amber-glow);
+}
+
+body.theme-women .hero-brand {
+  background: linear-gradient(135deg, #301724 0%, #c44d78 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ۴. استایل لندینگ SaaS مرکزی و کارت‌های دمو */
+.saas-hero {
+  padding: 4rem 1.5rem 3rem;
+  text-align: center;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.saas-pill-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(229, 164, 88, 0.12);
+  border: 1px solid rgba(229, 164, 88, 0.35);
+  color: var(--amber);
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+}
+
+.saas-title {
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1.25;
+  margin-bottom: 1.25rem;
+  letter-spacing: -1px;
+}
+
+.saas-subtitle {
+  font-size: clamp(1rem, 2.5vw, 1.25rem);
+  color: var(--text-secondary);
+  line-height: 1.8;
+  max-width: 680px;
+  margin: 0 auto 2.5rem;
+}
+
+.saas-hero-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 3.5rem;
+}
+
+/* بخش کارت‌های دمو */
+.demos-section {
+  max-width: 1040px;
+  margin: 0 auto 4rem;
+  padding: 0 1rem;
+}
+
+.demos-heading {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.demos-heading h2 {
+  font-size: 1.8rem;
+  margin-bottom: 0.5rem;
+}
+
+.demos-heading p {
+  color: var(--muted);
+}
+
+.demos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.75rem;
+}
+
+.demo-card {
+  border-radius: 24px;
+  padding: 2rem;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.demo-card:hover {
+  transform: translateY(-6px);
+}
+
+.demo-card--men {
+  background: linear-gradient(145deg, #1e1a17 0%, #12100e 100%);
+  border: 1px solid rgba(140, 110, 85, 0.35);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  color: #f5f0eb;
+}
+
+.demo-card--men:hover {
+  border-color: rgba(229, 164, 88, 0.6);
+  box-shadow: 0 16px 44px rgba(229, 164, 88, 0.18);
+}
+
+.demo-card--women {
+  background: linear-gradient(145deg, #ffffff 0%, #fcf0f5 100%);
+  border: 1px solid rgba(220, 175, 195, 0.5);
+  box-shadow: 0 12px 36px rgba(180, 110, 140, 0.12);
+  color: #2f2229;
+}
+
+.demo-card--women:hover {
+  border-color: rgba(217, 88, 134, 0.6);
+  box-shadow: 0 16px 44px rgba(217, 88, 134, 0.2);
+}
+
+.demo-badge {
+  display: inline-block;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.demo-card--men .demo-badge {
+  background: rgba(229, 164, 88, 0.2);
+  color: #e5a458;
+}
+
+.demo-card--women .demo-badge {
+  background: rgba(217, 88, 134, 0.15);
+  color: #c44d78;
+}
+
+.demo-card-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin-bottom: 0.75rem;
+}
+
+.demo-card-desc {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  opacity: 0.85;
+  margin-bottom: 1.5rem;
+}
+
+.demo-features-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+}
+
+.demo-features-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.demo-features-list li::before {
+  content: "✓";
+  font-weight: 900;
+  color: var(--amber);
+}
+
+.demo-card--women .demo-features-list li::before {
+  color: #c44d78;
+}
+
+/* کارت ویژگی‌های SaaS */
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.5rem;
+  max-width: 1040px;
+  margin: 0 auto 5rem;
+  padding: 0 1rem;
+}
+
+.feature-box {
+  background: var(--lg-fill-strong);
+  border: 1px solid var(--lg-stroke);
+  border-radius: 20px;
+  padding: 1.75rem;
+  text-align: center;
+  transition: transform 0.2s ease;
+}
+
+.feature-box:hover {
+  transform: translateY(-4px);
+}
+
+.feature-icon {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+  display: inline-block;
+}
+
+.feature-box h3 {
+  font-size: 1.15rem;
+  margin-bottom: 0.5rem;
+}
+
+.feature-box p {
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0;
+}
